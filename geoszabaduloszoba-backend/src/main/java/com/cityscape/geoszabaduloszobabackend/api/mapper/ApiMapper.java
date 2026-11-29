@@ -105,7 +105,9 @@ public class ApiMapper {
         dto.setTitle(adventure.getTitle());
         dto.setDescription(adventure.getDescription());
         dto.setAverageTime(formatTime(adventure.getAverageTimeInSeconds()));
-        dto.setDistanceInMeters(source.routeDistance());
+        dto.setDistanceInMeters(adventure.getTotalDistance());
+        dto.setLikeCount(adventure.getLikeCount());
+        dto.setHasStartingStation(adventure.isHasStartingStation());
         dto.setDifficulty(adventure.getDifficulty() == null ? "UNKNOWN" : adventure.getDifficulty().name());
         dto.setCreatorName(source.creatorName());
         dto.setCreatorProfilePictureUrl(source.creatorAvatarUrl());

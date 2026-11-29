@@ -4,7 +4,7 @@ import com.cityscape.geoszabaduloszobabackend.model.dto.LikedItemDTO;
 import com.cityscape.geoszabaduloszobabackend.model.enums.LikeType;
 import com.cityscape.geoszabaduloszobabackend.service.LikeService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,14 +26,23 @@ public class LikeAPI {
     }
 
     @PutMapping("/{type}/{likedId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void like(@PathVariable LikeType type, @PathVariable Long likedId) {
+    public ResponseEntity<Long> like(@PathVariable LikeType type, @PathVariable Long likedId,
+                                     @RequestParam(defaultValue = "false") boolean includeCount) {
         likeService.like(type, likedId);
+        return mutationResponse(type, likedId, includeCount);
     }
 
     @DeleteMapping("/{type}/{likedId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void unlike(@PathVariable LikeType type, @PathVariable Long likedId) {
+    public ResponseEntity<Long> unlike(@PathVariable LikeType type, @PathVariable Long likedId,
+                                       @RequestParam(defaultValue = "false") boolean includeCount) {
         likeService.unlike(type, likedId);
+        return mutationResponse(type, likedId, includeCount);
+    }
+
+    private ResponseEntity<Long> mutationResponse(LikeType type, Long likedId, boolean includeCount) {
+        if (includeCount && type == LikeType.ADVENTURE) {
+            return ResponseEntity.ok(likeService.getAdventureLikeCount(likedId));
+        }
+        return ResponseEntity.noContent().build();
     }
 }

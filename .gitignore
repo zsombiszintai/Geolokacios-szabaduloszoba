@@ -48,4 +48,6 @@ development/minio_data/
 .mc/
 
 geoszabaduloszoba-backend/src/main/resources/application-local.yml
-/geoszabaduloszoba-backend/sql/
+/geoszabaduloszoba-backend/sql/*
+!/geoszabaduloszoba-backend/sql/adventure_like_count.sql
+/geoszabaduloszoba-backend/sql

@@ -3,6 +3,7 @@ package com.cityscape.geoszabaduloszobabackend;
 import com.cityscape.geoszabaduloszobabackend.api.mapper.ApiMapper;
 import com.cityscape.geoszabaduloszobabackend.model.domain.AdventureDetails;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
+import com.cityscape.geoszabaduloszobabackend.model.view.AdventurePageStatistics;
 import com.cityscape.geoszabaduloszobabackend.repository.*;
 import com.cityscape.geoszabaduloszobabackend.service.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,9 +51,10 @@ class ReviewServiceTest {
         assertThat(reviews.findByAdventureIdAndUserIdOrderByIdDesc(adventure.getId(), user.getId()).get(0).getId()).isEqualTo(reviewId);
 
         var mapper = new ApiMapper(new ObjectMapper());
-        adventure.setAverageRating(4.5); // The API forwards the database value, independently of the reviews.
-        var dto = mapper.toDto(new AdventureDetails(adventure, List.of(),
-                reviews.findByAdventureId(adventure.getId()), UserEntity.DELETED_NAME, null, 0));
+        var statistics = new AdventurePageStatistics();
+        statistics.setAverageRating(4.5);
+        var dto = mapper.toDto(new AdventureDetails(statistics, List.of(),
+                reviews.findByAdventureId(adventure.getId()), UserEntity.DELETED_NAME, null));
         assertThat(dto.getAverageRating()).isEqualTo(4.5);
         assertThat(dto.getReviews()).anySatisfy(review -> assertThat(review.authorName()).isEqualTo(UserEntity.DELETED_NAME));
         assertThatThrownBy(() -> service.saveReview(adventure.getId(), rating(6)))

@@ -47,12 +47,9 @@
 			return;
 		}
 
-		if (!Array.isArray(adventure.stations)) {
-			startError = 'Az állomások nem töltődtek be. Frissítsd az oldalt!';
-			return;
-		}
-
-		if (!adventure.stations.some((station: { seqNumber: number }) => station.seqNumber === 1)) {
+		const hasStartingStation = adventure.hasStartingStation ??
+			adventure.stations?.some((station: { seqNumber: number }) => station.seqNumber === 1);
+		if (!hasStartingStation) {
 			startError = 'A kalandnak nincs játszható állomása.';
 			return;
 		}
@@ -143,7 +140,7 @@
 		try {
 			const id = page.params.id;
 			if (!id) return;
-			const url = `https://api.zsomborszintai.com/api/adventures/${encodeURIComponent(id)}`;
+			const url = `https://api.zsomborszintai.com/api/adventures/${encodeURIComponent(id)}?includeStations=false`;
 
 			const res = await fetch(url, {
 				headers: { 'Authorization': `Bearer ${auth.token}` }
@@ -259,7 +256,9 @@
 
 		<div class="absolute right-6 flex items-center gap-1">
 			{#key adventure.id}
-				<LikeButton type="ADVENTURE" likedId={String(adventure.id)} />
+				{#key adventure.id}
+					<LikeButton type="ADVENTURE" likedId={String(adventure.id)} likeCount={adventure.likeCount} />
+				{/key}
 			{/key}
 			<button
 				class="p-2 text-[#8D7462] hover:text-[#2F5D50] hover:bg-[#2F5D50]/5 rounded-xl transition-all"

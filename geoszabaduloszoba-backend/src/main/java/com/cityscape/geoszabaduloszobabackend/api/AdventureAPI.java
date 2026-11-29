@@ -46,10 +46,8 @@ public class AdventureAPI {
     @GetMapping("/{id}")
     public AdventureProfileDTO getAdventureDetails(
             @PathVariable("id") Long id,
-            @RequestParam(value = "lat", required = false) Double lat,
-            @RequestParam(value = "lon", required = false) Double lon) {
-
-        return apiMapper.toDto(adventureService.getDetails(id, lat, lon));
+            @RequestParam(defaultValue = "true") boolean includeStations) {
+        return apiMapper.toDto(adventureService.getDetails(id, includeStations));
     }
 
     @GetMapping("/abandoned-all")

@@ -5,6 +5,7 @@ import com.cityscape.geoszabaduloszobabackend.model.domain.*;
 import com.cityscape.geoszabaduloszobabackend.model.dto.PageDTO;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
 import com.cityscape.geoszabaduloszobabackend.model.enums.Difficulty;
+import com.cityscape.geoszabaduloszobabackend.model.view.AdventurePageStatistics;
 import com.cityscape.geoszabaduloszobabackend.service.SearchPagination;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -20,14 +21,19 @@ class ApiContractTest {
 
     @Test
     void detailMappingPreservesDefaultsTimeAndInvalidStationFallback() {
-        var adventure = new AdventureEntity();
+        var adventure = new AdventurePageStatistics();
         adventure.setId(7L);
         adventure.setTitle("Kaland");
         adventure.setDifficulty(Difficulty.EASY);
         adventure.setAverageTimeInSeconds(3661);
+        adventure.setTotalDistance(125.0);
+        adventure.setLikeCount(3);
+        adventure.setHasStartingStation(true);
         var playable = station(1, "invalid-json");
         var finish = station(2, "{\"riddle\":\"Legacy final riddle\"}");
-        var dto = mapper.toDto(new AdventureDetails(adventure, List.of(playable, finish), List.of(), "creator", null, 125));
+        var dto = mapper.toDto(new AdventureDetails(adventure, List.of(playable, finish), List.of(), "creator", null));
+        assertThat(dto.isHasStartingStation()).isTrue();
+        assertThat(dto.getLikeCount()).isEqualTo(3);
         assertThat(dto.getAverageTime()).isEqualTo("1 h 1 m 1 s");
         assertThat(dto.getAverageRating()).isEqualTo(0.0);
         assertThat(dto.getDifficulty()).isEqualTo("EASY");
@@ -35,6 +41,11 @@ class ApiContractTest {
         assertThat(dto.getStations().get(0).content().getRiddle()).isEqualTo("Hiba a tartalom betöltésekor");
         assertThat(dto.getStations().get(1).content()).isNull();
         assertThat(dto.getRatingDistribution()).isNull();
+
+        var summary = mapper.toDto(new AdventureDetails(adventure, List.of(), List.of(), "creator", null));
+        assertThat(summary.isHasStartingStation()).isTrue();
+        assertThat(summary.getStations()).isEmpty();
+        assertThat(summary.getDistanceInMeters()).isEqualTo(125.0);
     }
 
     @Test

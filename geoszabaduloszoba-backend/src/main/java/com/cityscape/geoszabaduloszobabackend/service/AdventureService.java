@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 public class AdventureService{
 
     private final AdventureRepository adventureRepository;
+    private final AdventurePageStatisticsRepository adventurePageStatisticsRepository;
     private final StationRepository stationRepository;
     private final UserService userService;
     private final StationService stationService;
@@ -142,14 +143,15 @@ public class AdventureService{
     }
 
 
-    public AdventureDetails getDetails(Long id, Double uLat, Double uLon) {
-        AdventureEntity adventure = adventureRepository.findById(id)
+    public AdventureDetails getDetails(Long id, boolean includeStations) {
+        var adventure = adventurePageStatisticsRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Kaland nem található"));
-        UserEntity creator = adventure.getCreator();
-        var stations = stationRepository.findAllByAdventureIdAndSeqNumberGreaterThanOrderBySeqNumberAsc(id, 0);
+        List<StationEntity> stations = includeStations
+                ? stationRepository.findAllByAdventureIdAndSeqNumberGreaterThanOrderBySeqNumberAsc(id, 0)
+                : List.of();
         return new AdventureDetails(adventure, stations,
-                reviewRepository.findByAdventureId(id), resolveCreatorName(creator),
-                formatAvatarUrl(creator != null ? creator.getProfilePictureUrl() : null), calculateTotalDistance(stations));
+                reviewRepository.findByAdventureId(id), resolveCreatorName(adventure.getCreatorSubject()),
+                formatAvatarUrl(adventure.getCreatorPicture()));
     }
 
     @Transactional
@@ -375,20 +377,16 @@ public class AdventureService{
         return totalDistance;
     }
 
-    private String resolveCreatorName(UserEntity creator) {
-        if (creator != null && UserEntity.DELETED_SUBJECT.equals(creator.getKeycloakSub())) {
+    private String resolveCreatorName(String creatorSubject) {
+        if (UserEntity.DELETED_SUBJECT.equals(creatorSubject)) {
             return UserEntity.DELETED_NAME;
         }
-        if (creator == null
-                || creator.getKeycloakSub() == null
-                || creator.getKeycloakSub().isBlank()) {
+        if (creatorSubject == null || creatorSubject.isBlank()) {
             return "Ismeretlen";
         }
 
         try {
-            String username = keycloakAdminService.getUsername(
-                    creator.getKeycloakSub()
-            );
+            String username = keycloakAdminService.getUsername(creatorSubject);
 
             return username == null || username.isBlank()
                     ? "Ismeretlen"

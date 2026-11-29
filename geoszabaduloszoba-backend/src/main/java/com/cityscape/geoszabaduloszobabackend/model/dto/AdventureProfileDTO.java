@@ -16,6 +16,8 @@ public class AdventureProfileDTO {
     private String creatorProfilePictureUrl;
 
     private Double averageRating;
+    private long likeCount;
+    private boolean hasStartingStation;
     private List<Integer> ratingDistribution;
     private List<StationDTO> stations;
     private List<ReviewDTO> reviews;

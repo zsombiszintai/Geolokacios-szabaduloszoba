@@ -4,6 +4,7 @@ import com.cityscape.geoszabaduloszobabackend.model.dto.LikedItemDTO;
 import com.cityscape.geoszabaduloszobabackend.model.entity.LikeEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.UserEntity;
 import com.cityscape.geoszabaduloszobabackend.model.enums.LikeType;
+import com.cityscape.geoszabaduloszobabackend.repository.AdventurePageStatisticsRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.AdventureRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.LikeRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.ListRepository;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 public class LikeService {
     private final LikeRepository likeRepository;
     private final AdventureRepository adventureRepository;
+    private final AdventurePageStatisticsRepository adventurePageStatisticsRepository;
     private final ListRepository listRepository;
     private final UserRepository userRepository;
     private final UserService userService;
@@ -80,6 +82,10 @@ public class LikeService {
                     entityManager.lock(liker, LockModeType.PESSIMISTIC_WRITE);
                     likeRepository.deleteByLiker_IdAndLikedIdAndType(liker.getId(), likedId, type);
                 });
+    }
+
+    public long getAdventureLikeCount(Long adventureId) {
+        return adventurePageStatisticsRepository.findLikeCount(adventureId).orElse(0L);
     }
 
     private void requireTarget(LikeType type, Long likedId) {

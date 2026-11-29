@@ -168,7 +168,7 @@
 					{/if}
 				</div>
 				<p class="text-[10px] font-black uppercase tracking-[0.2em] text-[#8D7462] mb-3">
-					Kalandlista
+					Lista
 				</p>
 
 				<h1 class="pr-24 text-3xl font-black text-[#2F5D50] leading-tight break-words">

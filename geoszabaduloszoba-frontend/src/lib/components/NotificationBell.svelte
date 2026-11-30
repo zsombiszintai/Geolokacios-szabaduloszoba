@@ -122,22 +122,22 @@
     {#if items.length > 0}
         <ul class="divide-y divide-stone-100">
             {#each items as item (item.id)}
-                <li class="px-4 py-3 {item.readAt ? '' : 'bg-emerald-50'}">
-                    <p class="break-words text-sm">
-                        <strong>{item.actorUsername || 'Egy felhasználó'}</strong>
-                        {messages[item.type]}
-                    </p>
-                    <time datetime={item.createdAt} class="text-xs text-stone-600">{dateFormat.format(new Date(item.createdAt))}</time>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                <li class="flex items-start gap-2 px-4 py-3 {item.readAt ? '' : 'bg-emerald-50'}">
+                    <div class="min-w-0 flex-1">
+                        <p class="break-words text-sm">
+                            <strong>{item.actorUsername || 'Egy felhasználó'}</strong>
+                            {messages[item.type]}
+                        </p>
+                        <time datetime={item.createdAt} class="text-xs text-stone-600">{dateFormat.format(new Date(item.createdAt))}</time>
                         {#if !item.readAt}
-                            <button type="button" onclick={() => update(item, false)} disabled={busy} class="font-medium text-emerald-800 underline disabled:opacity-50">
+                            <button type="button" onclick={() => update(item, false)} disabled={busy} class="mt-2 block text-xs font-medium text-emerald-800 underline disabled:opacity-50">
                                 Megjelölés olvasottként
                             </button>
                         {/if}
-                        <button type="button" onclick={() => update(item, true)} disabled={busy} class="text-stone-700 underline disabled:opacity-50">
-                            Elrejtés
-                        </button>
                     </div>
+                    <button type="button" onclick={() => update(item, true)} disabled={busy} aria-label="Értesítés elrejtése" class="shrink-0 rounded p-1 text-stone-700 enabled:hover:bg-stone-100 disabled:opacity-50">
+                        <CloseOutline class="h-5 w-5" aria-hidden="true" />
+                    </button>
                 </li>
             {/each}
         </ul>

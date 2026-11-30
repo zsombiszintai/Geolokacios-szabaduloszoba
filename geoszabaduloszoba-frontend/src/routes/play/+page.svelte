@@ -36,7 +36,7 @@
 	onMount(fetchAbandonedAdventures);
 </script>
 
-<section class="flex flex-col p-6 pt-24 pb-20 min-h-screen bg-[#F5F2EA]">
+<section class="flex flex-col p-6 pt-6 pb-20 min-h-screen bg-[#F5F2EA]">
 
 	<header class="mb-10">
 		<h1 class="text-3xl font-black text-[#2F5D50] uppercase tracking-[0.2em] leading-none mb-2">

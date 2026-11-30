@@ -1,5 +1,6 @@
 <script lang="ts">
     import "../app.css";
+    import NotificationBell from '$lib/components/NotificationBell.svelte';
     import Avatar from '$lib/components/Avatar.svelte';
     import {
         HomeOutline,
@@ -7,7 +8,6 @@
         PlusOutline,
         StarOutline,
         PlayOutline,
-        BellOutline,
         UserSettingsOutline,
         ArrowRightToBracketOutline
     } from "flowbite-svelte-icons";
@@ -105,18 +105,7 @@
             </a>
             <h1 class="text-2xl font-bold tracking-[0.2em] font-josefin">CityScape</h1>
             <span class="flex items-center gap-3">
-                <span
-                    role="img"
-                    aria-label={notificationCount === null ? 'Értesítések' : `${notificationCount} olvasatlan értesítés`}
-                    class="relative inline-flex"
-                >
-                    <BellOutline class="h-7 w-7" aria-hidden="true" />
-                    {#if notificationCount !== null}
-                        <span aria-hidden="true" class="absolute -right-2 -top-2 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-semibold leading-5 text-white">
-                            {notificationCount}
-                        </span>
-                    {/if}
-                </span>
+                <NotificationBell bind:unreadCount={notificationCount} />
                  <button
                    onclick={handleLogout}
                    class="flex items-center justify-center hover:text-red-400 transition-colors"

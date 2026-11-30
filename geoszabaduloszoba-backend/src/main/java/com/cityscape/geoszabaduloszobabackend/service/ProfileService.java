@@ -40,7 +40,7 @@ public class ProfileService {
         UserEntity currentUser = userService.getOrCreateCurrentUser();
 
         var profile = buildProfile(currentUser.getKeycloakSub(), userService.getCurrentUsername());
-        profile.setNotificationCount(notificationRepository.countByRecipient_IdAndReadAtIsNull(currentUser.getId()));
+        profile.setNotificationCount(notificationRepository.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(currentUser.getId()));
         return profile;
     }
 

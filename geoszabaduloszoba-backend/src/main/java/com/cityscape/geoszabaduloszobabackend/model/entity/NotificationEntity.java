@@ -44,6 +44,8 @@ public class NotificationEntity {
 
     private Instant readAt;
 
+    private Instant dismissedAt;
+
     public NotificationEntity(UserEntity recipient, UserEntity actor, NotificationType type, Long targetId) {
         this.recipient = recipient;
         this.actor = actor;

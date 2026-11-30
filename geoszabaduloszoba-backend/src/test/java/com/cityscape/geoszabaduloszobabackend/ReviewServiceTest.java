@@ -51,8 +51,8 @@ class ReviewServiceTest {
         service.saveReview(adventure.getId(), rating(3));
         assertThat(adventure.getAverageRating()).isNull();
         assertThat(reviews.findByAdventureId(adventure.getId())).hasSize(2);
-        assertThat(notifications.countByRecipient_IdAndReadAtIsNull(creator.getId())).isEqualTo(1);
-        assertThat(notifications.countByRecipient_IdAndReadAtIsNull(user.getId())).isZero();
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(creator.getId())).isEqualTo(1);
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(user.getId())).isZero();
         assertThat(reviews.findByAdventureIdAndUserIdOrderByIdDesc(adventure.getId(), user.getId()).get(0).getId()).isEqualTo(reviewId);
 
         var mapper = new ApiMapper(new ObjectMapper());
@@ -109,7 +109,7 @@ class ReviewServiceTest {
         entities.flush();
         entities.clear();
         adventure = adventures.findById(adventure.getId()).orElseThrow();
-        assertThat(notifications.countByRecipient_IdAndReadAtIsNull(follower.getId())).isEqualTo(1);
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(follower.getId())).isEqualTo(1);
 
         follows.save(FollowEntity.builder().follower(lateFollower).followed(creator)
                 .createdAt(java.time.LocalDateTime.now()).build());
@@ -119,7 +119,31 @@ class ReviewServiceTest {
         service.notifyFirstAdventurePublication(adventure);
 
         assertThat(notifications.count()).isEqualTo(1);
-        assertThat(notifications.countByRecipient_IdAndReadAtIsNull(lateFollower.getId())).isZero();
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(lateFollower.getId())).isZero();
+    }
+
+    @Test
+    void dismissingPreservesHistoryAndOnlyTheRecipientCanUpdateIt() {
+        var recipient = user("recipient");
+        var actor = user("actor");
+        var type = com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType.USER_FOLLOWED;
+        var item = notifications.save(new NotificationEntity(recipient, actor, type, recipient.getId()));
+        var now = java.time.Instant.now();
+
+        assertThat(notifications.markRead(actor.getId(), item.getId(), now)).isZero();
+        assertThat(notifications.dismiss(actor.getId(), item.getId(), now)).isZero();
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(recipient.getId())).isEqualTo(1);
+        assertThat(notifications.dismiss(recipient.getId(), item.getId(), now)).isEqualTo(1);
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(recipient.getId())).isZero();
+        assertThat(notifications.existsById(item.getId())).isTrue();
+
+        var second = notifications.save(new NotificationEntity(recipient, actor, type, item.getId() + 100));
+        assertThat(notifications.markRead(recipient.getId(), second.getId(), now)).isEqualTo(1);
+        assertThat(notifications.markRead(recipient.getId(), second.getId(), now)).isZero();
+        var page = org.springframework.data.domain.PageRequest.of(0, 20);
+        assertThat(notifications.findByRecipient_IdAndDismissedAtIsNullAndIdLessThanOrderByIdDesc(
+                recipient.getId(), Long.MAX_VALUE, page).getContent()).extracting(NotificationEntity::getId)
+                .containsExactly(second.getId());
     }
 
     private UserEntity user(String sub) {

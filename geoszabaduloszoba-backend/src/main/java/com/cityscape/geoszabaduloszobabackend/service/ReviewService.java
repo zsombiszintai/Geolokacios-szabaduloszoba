@@ -1,5 +1,6 @@
 package com.cityscape.geoszabaduloszobabackend.service;
 import com.cityscape.geoszabaduloszobabackend.model.entity.ReviewEntity;
+import com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType;
 import com.cityscape.geoszabaduloszobabackend.repository.AdventureRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.ReviewRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.UserRepository;
@@ -19,6 +20,7 @@ public class ReviewService {
     private final UserRepository userRepository;
     private final AdventureRepository adventureRepository;
     private final UserService userService;
+    private final NotificationService notificationService;
 
     public void saveReview(Long adventureId, ReviewEntity review) {
         if (review.getRating() != null && (review.getRating() < 1 || review.getRating() > 5)) {
@@ -32,6 +34,8 @@ public class ReviewService {
         var adventure = adventureRepository.findAdventureById(adventureId)
                 .orElseThrow(() -> new RuntimeException("Kaland nem található"));
         var previous = reviewRepository.findByAdventureIdAndUserIdOrderByIdDesc(adventureId, user.getId());
+        boolean firstRating = review.getRating() != null
+                && previous.stream().noneMatch(entry -> entry.getRating() != null);
         var saved = previous.isEmpty() ? new ReviewEntity() : previous.get(0);
         // Repair older duplicates belonging to this active account only.
         if (previous.size() > 1) reviewRepository.deleteAll(previous.subList(1, previous.size()));
@@ -41,6 +45,9 @@ public class ReviewService {
         if (review.getReviewText() != null) saved.setReviewText(review.getReviewText());
         saved.setReviewedAt(LocalDate.now());
         reviewRepository.save(saved);
+        if (firstRating) {
+            notificationService.notifyUser(adventure.getCreator(), user, NotificationType.ADVENTURE_RATED, adventureId);
+        }
     }
 
     public List<ReviewEntity> getUserReviews() {

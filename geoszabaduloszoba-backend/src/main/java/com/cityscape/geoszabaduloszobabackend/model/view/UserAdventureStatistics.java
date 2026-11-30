@@ -4,6 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.Immutable;
@@ -38,4 +41,9 @@ public class UserAdventureStatistics {
     private Long followerCount;
     private Long followingCount;
     private Long listCount;
+
+    @Transient
+    @JsonProperty("notification_count")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Long notificationCount;
 }

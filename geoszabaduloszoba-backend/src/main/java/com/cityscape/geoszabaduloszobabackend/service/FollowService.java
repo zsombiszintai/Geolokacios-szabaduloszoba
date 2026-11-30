@@ -2,6 +2,7 @@ package com.cityscape.geoszabaduloszobabackend.service;
 
 import com.cityscape.geoszabaduloszobabackend.model.entity.FollowEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.UserEntity;
+import com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType;
 import com.cityscape.geoszabaduloszobabackend.repository.FollowRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.UserRepository;
 import jakarta.transaction.Transactional;
@@ -17,6 +18,7 @@ public class FollowService {
 
     private final FollowRepository followRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public void followUser(Long followedId) {
@@ -37,6 +39,7 @@ public class FollowService {
                     .createdAt(LocalDateTime.now())
                     .build();
             followRepository.save(follow);
+            notificationService.notifyUser(followed, follower, NotificationType.USER_FOLLOWED, followedId);
         }
     }
 

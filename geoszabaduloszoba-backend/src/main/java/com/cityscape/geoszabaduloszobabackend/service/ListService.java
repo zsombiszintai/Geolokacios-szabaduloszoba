@@ -4,6 +4,7 @@ package com.cityscape.geoszabaduloszobabackend.service;
 import com.cityscape.geoszabaduloszobabackend.model.entity.AdventureEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.ListEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.UserEntity;
+import com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType;
 import com.cityscape.geoszabaduloszobabackend.repository.AdventureRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.ListRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.UserRepository;
@@ -22,6 +23,7 @@ public class ListService {
     private final ListRepository listRepository;
     private final UserRepository userRepository;
     private final AdventureRepository adventureRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public ListEntity createList(String title, String description, List<Long> adventureIds) {
@@ -37,7 +39,9 @@ public class ListService {
         List<AdventureEntity> adventures = adventureRepository.findAllById(adventureIds);
         list.setAdventures(adventures);
 
-        return listRepository.save(list);
+        ListEntity saved = listRepository.save(list);
+        notificationService.notifyFollowers(creator, NotificationType.LIST_CREATED, saved.getId());
+        return saved;
     }
 
     @Transactional

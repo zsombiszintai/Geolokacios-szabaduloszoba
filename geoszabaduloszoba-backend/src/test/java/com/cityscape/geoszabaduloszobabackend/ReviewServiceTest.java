@@ -25,13 +25,16 @@ class ReviewServiceTest {
     @Autowired ReviewRepository reviews;
     @Autowired UserRepository users;
     @Autowired AdventureRepository adventures;
+    @Autowired NotificationRepository notifications;
+    @Autowired FollowRepository follows;
 
     @Test
     void createsThenUpdatesTheSameRatingWithoutCalculatingAverage() {
         var user = user("active");
         var deleted = user(UserEntity.DELETED_SUBJECT);
         var adventure = new AdventureEntity();
-        adventure.setCreator(user);
+        var creator = user("creator");
+        adventure.setCreator(creator);
         adventure.setTitle("Rated adventure");
         entities.persist(adventure);
         var anonymousReview = rating(1);
@@ -41,13 +44,15 @@ class ReviewServiceTest {
         entities.flush();
         var current = mock(UserService.class);
         when(current.getCurrentUserId()).thenReturn("active");
-        var service = new ReviewService(reviews, users, adventures, current);
+        var service = new ReviewService(reviews, users, adventures, current, new NotificationService(notifications, follows));
         service.saveReview(adventure.getId(), rating(5));
         assertThat(adventure.getAverageRating()).isNull();
         Long reviewId = reviews.findByAdventureIdAndUserIdOrderByIdDesc(adventure.getId(), user.getId()).get(0).getId();
         service.saveReview(adventure.getId(), rating(3));
         assertThat(adventure.getAverageRating()).isNull();
         assertThat(reviews.findByAdventureId(adventure.getId())).hasSize(2);
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNull(creator.getId())).isEqualTo(1);
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNull(user.getId())).isZero();
         assertThat(reviews.findByAdventureIdAndUserIdOrderByIdDesc(adventure.getId(), user.getId()).get(0).getId()).isEqualTo(reviewId);
 
         var mapper = new ApiMapper(new ObjectMapper());
@@ -77,9 +82,44 @@ class ReviewServiceTest {
         entities.flush();
         var current = mock(UserService.class);
         when(current.getCurrentUserId()).thenReturn("active");
-        new ReviewService(reviews, users, adventures, current).saveReview(adventure.getId(), rating(4));
+        new ReviewService(reviews, users, adventures, current, new NotificationService(notifications, follows)).saveReview(adventure.getId(), rating(4));
         assertThat(reviews.findByAdventureId(adventure.getId())).hasSize(1);
         assertThat(adventure.getAverageRating()).isNull();
+    }
+
+    @Test
+    void publicationNotifiesCurrentFollowersOnceAcrossStatusChanges() {
+        var creator = user("creator");
+        var follower = user("follower");
+        var lateFollower = user("late-follower");
+        follows.save(FollowEntity.builder().follower(follower).followed(creator)
+                .createdAt(java.time.LocalDateTime.now()).build());
+
+        var adventure = new AdventureEntity();
+        adventure.setCreator(creator);
+        adventure.setTitle("First publication");
+        entities.persist(adventure);
+
+        var service = new NotificationService(notifications, follows);
+        service.notifyFirstAdventurePublication(adventure);
+        assertThat(notifications.count()).isZero();
+
+        adventure.setStatus("PUBLIC");
+        service.notifyFirstAdventurePublication(adventure);
+        entities.flush();
+        entities.clear();
+        adventure = adventures.findById(adventure.getId()).orElseThrow();
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNull(follower.getId())).isEqualTo(1);
+
+        follows.save(FollowEntity.builder().follower(lateFollower).followed(creator)
+                .createdAt(java.time.LocalDateTime.now()).build());
+        adventure.setStatus("DRAFT");
+        service.notifyFirstAdventurePublication(adventure);
+        adventure.setStatus("PUBLIC");
+        service.notifyFirstAdventurePublication(adventure);
+
+        assertThat(notifications.count()).isEqualTo(1);
+        assertThat(notifications.countByRecipient_IdAndReadAtIsNull(lateFollower.getId())).isZero();
     }
 
     private UserEntity user(String sub) {

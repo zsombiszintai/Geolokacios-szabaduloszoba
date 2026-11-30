@@ -33,15 +33,15 @@ public class ProfileService {
     private final AvatarStorageService avatarStorageService;
     private final UserService userService;
     private final KeycloakAdminService keycloakAdminService;
+    private final NotificationRepository notificationRepository;
 
     @Transactional
     public UserAdventureStatistics getMyStats() {
         UserEntity currentUser = userService.getOrCreateCurrentUser();
 
-        return buildProfile(
-                currentUser.getKeycloakSub(),
-                userService.getCurrentUsername()
-        );
+        var profile = buildProfile(currentUser.getKeycloakSub(), userService.getCurrentUsername());
+        profile.setNotificationCount(notificationRepository.countByRecipient_IdAndReadAtIsNull(currentUser.getId()));
+        return profile;
     }
 
     @Transactional(readOnly = true)

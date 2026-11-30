@@ -30,6 +30,7 @@ public class AdventureService{
     private final KeycloakAdminService keycloakAdminService;
     private final AvatarStorageService avatarStorageService;
     private final AiModerationResponseRepository moderationRepository;
+    private final NotificationService notificationService;
 
 
     @Transactional
@@ -178,6 +179,7 @@ public class AdventureService{
             stationService.saveStations(preparedStations, savedAdventure);
         }
 
+        notificationService.notifyFirstAdventurePublication(savedAdventure);
         return savedAdventure;
     }
 
@@ -212,7 +214,7 @@ public class AdventureService{
     ) {
         UserEntity currentUser = userService.getOrCreateCurrentUser();
 
-        AdventureEntity existing = adventureRepository.findById(id)
+        AdventureEntity existing = adventureRepository.findAdventureById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Kaland nem található."
@@ -235,6 +237,9 @@ public class AdventureService{
         existing.setTitle(updatedAdventure.getTitle());
         existing.setDescription(updatedAdventure.getDescription());
         existing.setDifficulty(updatedAdventure.getDifficulty());
+        if ("PUBLIC".equals(existing.getStatus())) {
+            existing.setPreviouslyPublished(true);
+        }
         existing.setStatus(status);
 
         existing.setTotalDistance(
@@ -251,6 +256,7 @@ public class AdventureService{
             stationService.saveStations(preparedStations, savedAdventure);
         }
 
+        notificationService.notifyFirstAdventurePublication(savedAdventure);
         return savedAdventure;
     }
 

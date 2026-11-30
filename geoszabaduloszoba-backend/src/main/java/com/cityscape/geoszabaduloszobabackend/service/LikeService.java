@@ -4,6 +4,7 @@ import com.cityscape.geoszabaduloszobabackend.model.dto.LikedItemDTO;
 import com.cityscape.geoszabaduloszobabackend.model.entity.LikeEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.UserEntity;
 import com.cityscape.geoszabaduloszobabackend.model.enums.LikeType;
+import com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType;
 import com.cityscape.geoszabaduloszobabackend.repository.AdventurePageStatisticsRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.AdventureRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.LikeRepository;
@@ -33,6 +34,7 @@ public class LikeService {
     private final UserRepository userRepository;
     private final UserService userService;
     private final EntityManager entityManager;
+    private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
     public List<LikedItemDTO> getMyLikes(LikeType type) {
@@ -72,6 +74,10 @@ public class LikeService {
         entityManager.lock(liker, LockModeType.PESSIMISTIC_WRITE);
         if (!likeRepository.existsByLiker_IdAndLikedIdAndType(liker.getId(), likedId, type)) {
             likeRepository.save(new LikeEntity(liker, likedId, type));
+            if (type == LikeType.ADVENTURE) {
+                var adventure = adventureRepository.findById(likedId).orElseThrow();
+                notificationService.notifyUser(adventure.getCreator(), liker, NotificationType.ADVENTURE_LIKED, likedId);
+            }
         }
     }
 

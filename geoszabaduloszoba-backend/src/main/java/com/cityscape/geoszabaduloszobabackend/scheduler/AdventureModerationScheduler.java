@@ -9,6 +9,7 @@ import com.cityscape.geoszabaduloszobabackend.repository.ModerationResponseRepos
 import com.cityscape.geoszabaduloszobabackend.repository.StationRepository;
 import com.cityscape.geoszabaduloszobabackend.service.AdventureService;
 import com.cityscape.geoszabaduloszobabackend.service.AiModerationService;
+import com.cityscape.geoszabaduloszobabackend.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -28,6 +29,7 @@ public class AdventureModerationScheduler {
     private final AiModerationService moderationService;
     private final ModerationResponseRepository moderationResponseRepository;
     private final AdventureService adventureService;
+    private final NotificationService notificationService;
 
     private static final double MAX_STATION_DISTANCE_KM = 5.0;
 
@@ -72,6 +74,7 @@ public class AdventureModerationScheduler {
                             adventure.getId(), reason, aiResponse.getProfanityDetails(), aiResponse.getSolvabilityDetails());
                 } else {
                     adventure.setStatus("PUBLIC");
+                    notificationService.notifyFirstAdventurePublication(adventure);
                     log.info("Kaland (ID: {}) elfogadva!", adventure.getId());
                 }
 

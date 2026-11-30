@@ -32,6 +32,9 @@ public class AdventureEntity {
     @Column(length = 20, nullable = false)
     private String status = "PENDING";
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Boolean previouslyPublished;
+
     @Column(nullable = false, updatable = false)
     private LocalDate createdAt = LocalDate.now();
 

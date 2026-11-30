@@ -28,6 +28,7 @@ public interface AdventureRepository extends JpaRepository<AdventureEntity, Long
 
     List<AdventureEntity> findByStatus(String status);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<AdventureEntity> findTop3ByStatusOrderByIdAsc(String pending);
 
     interface SearchMatch {

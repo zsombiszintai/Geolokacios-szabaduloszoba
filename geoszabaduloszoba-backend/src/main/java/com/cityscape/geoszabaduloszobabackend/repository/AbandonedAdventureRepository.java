@@ -20,4 +20,8 @@ public interface AbandonedAdventureRepository extends JpaRepository<AbandonedAdv
 
     List<AbandonedAdventureEntity> findAllByUserKeycloakSub(String sub);
 
+    List<AbandonedAdventureEntity> findAllByUserKeycloakSubAndAdventureStatus(String sub, String status);
+
+    long countByUserKeycloakSubAndAdventureStatus(String sub, String status);
+
 }

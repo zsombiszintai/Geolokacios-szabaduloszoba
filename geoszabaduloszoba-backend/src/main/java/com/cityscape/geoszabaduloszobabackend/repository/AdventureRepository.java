@@ -26,6 +26,10 @@ public interface AdventureRepository extends JpaRepository<AdventureEntity, Long
 
     List<AdventureEntity> findAllByCreatorKeycloakSub(String sub);
 
+    List<AdventureEntity> findAllByCreatorKeycloakSubAndStatus(String sub, String status);
+
+    long countByCreatorKeycloakSubAndStatus(String sub, String status);
+
     List<AdventureEntity> findByStatus(String status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

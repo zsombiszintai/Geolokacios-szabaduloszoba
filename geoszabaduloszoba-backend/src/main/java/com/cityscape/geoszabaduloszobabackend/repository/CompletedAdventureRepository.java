@@ -12,4 +12,8 @@ public interface CompletedAdventureRepository extends JpaRepository<CompletedAdv
     List<CompletedAdventureEntity> findCompletedAdventureEntitiesByUserId(Long userId);
 
     List<CompletedAdventureEntity> findAllByUserKeycloakSub(String sub);
+
+    List<CompletedAdventureEntity> findAllByUserKeycloakSubAndAdventureStatus(String sub, String status);
+
+    long countByUserKeycloakSubAndAdventureStatus(String sub, String status);
 }

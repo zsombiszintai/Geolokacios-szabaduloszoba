@@ -1,6 +1,8 @@
 package com.cityscape.geoszabaduloszobabackend.service;
 
 import com.cityscape.geoszabaduloszobabackend.model.entity.AdventureEntity;
+import com.cityscape.geoszabaduloszobabackend.model.entity.AbandonedAdventureEntity;
+import com.cityscape.geoszabaduloszobabackend.model.entity.CompletedAdventureEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.ReviewEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.UserEntity;
 import com.cityscape.geoszabaduloszobabackend.model.view.UserAdventureStatistics;
@@ -22,6 +24,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
+    private static final String PUBLIC = "PUBLIC";
 
     private final UserAdventureStatisticsRepository statsRepository;
     private final AdventureRepository adventureRepository;
@@ -48,10 +51,19 @@ public class ProfileService {
     public UserAdventureStatistics getUserStats(String username) {
         var keycloakUser = keycloakAdminService.getByUsername(username);
 
-        return buildProfile(
+        UserAdventureStatistics profile = buildProfile(
                 keycloakUser.getId(),
                 keycloakUser.getUsername()
         );
+        String sub = keycloakUser.getId();
+        if (!sub.equals(userService.getCurrentUserId())) {
+            profile.setOwnedCount(adventureRepository.countByCreatorKeycloakSubAndStatus(sub, PUBLIC));
+            profile.setCompletedCount(completedRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
+            profile.setAbandonedCount(abandonedRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
+            profile.setRatedCount(reviewRepository.countByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull(sub, PUBLIC));
+            profile.setReviewsCount(reviewRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
+        }
+        return profile;
     }
 
     private UserAdventureStatistics buildProfile(
@@ -81,7 +93,8 @@ public class ProfileService {
             String username,
             String type
     ) {
-        String targetSub = userService.getCurrentUserId();
+        String currentSub = userService.getCurrentUserId();
+        String targetSub = currentSub;
 
         if (username != null && !username.isBlank()) {
             targetSub = keycloakAdminService
@@ -89,24 +102,33 @@ public class ProfileService {
                     .getId();
         }
 
+        boolean ownProfile = currentSub.equals(targetSub);
         return switch (type) {
             case "lists" -> listRepository.findAllByCreatorKeycloakSub(targetSub);
 
-            case "completed-adventure" -> completedRepository.findAllByUserKeycloakSub(targetSub).stream()
-                    .map(entity -> entity.getAdventure())
+            case "completed-adventure" -> (ownProfile
+                    ? completedRepository.findAllByUserKeycloakSub(targetSub)
+                    : completedRepository.findAllByUserKeycloakSubAndAdventureStatus(targetSub, PUBLIC)).stream()
+                    .map(CompletedAdventureEntity::getAdventure)
                     .toList();
 
-            case "abandoned-adventure" -> abandonedRepository.findAllByUserKeycloakSub(targetSub).stream()
-                    .map(entity -> entity.getAdventure())
+            case "abandoned-adventure" -> (ownProfile
+                    ? abandonedRepository.findAllByUserKeycloakSub(targetSub)
+                    : abandonedRepository.findAllByUserKeycloakSubAndAdventureStatus(targetSub, PUBLIC)).stream()
+                    .map(AbandonedAdventureEntity::getAdventure)
                     .toList();
 
-            case "created" -> adventureRepository.findAllByCreatorKeycloakSub(targetSub).stream()
-                    .toList();
+            case "created" -> ownProfile
+                    ? adventureRepository.findAllByCreatorKeycloakSub(targetSub)
+                    : adventureRepository.findAllByCreatorKeycloakSubAndStatus(targetSub, PUBLIC);
 
-            case "rated" -> reviewRepository.findAllByUserKeycloakSubAndRatingIsNotNull(targetSub).stream()
-                    .toList();
+            case "rated" -> ownProfile
+                    ? reviewRepository.findAllByUserKeycloakSubAndRatingIsNotNull(targetSub)
+                    : reviewRepository.findAllByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull(targetSub, PUBLIC);
 
-            case "reviewed" -> reviewRepository.findAllByUserKeycloakSub(targetSub).stream()
+            case "reviewed" -> (ownProfile
+                    ? reviewRepository.findAllByUserKeycloakSub(targetSub)
+                    : reviewRepository.findAllByUserKeycloakSubAndAdventureStatus(targetSub, PUBLIC)).stream()
                     .map(review -> new ReviewedAdventure(review.getAdventure(), review.getReviewText())).toList();
 
             case "followers" -> followRepository.findAllByFollowedKeycloakSub(targetSub).stream()

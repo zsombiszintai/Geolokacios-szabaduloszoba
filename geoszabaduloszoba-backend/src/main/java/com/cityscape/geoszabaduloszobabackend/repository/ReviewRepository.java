@@ -17,5 +17,13 @@ public interface ReviewRepository extends JpaRepository<ReviewEntity, Long> {
 
     List<ReviewEntity> findAllByUserKeycloakSub(String sub);
 
+    List<ReviewEntity> findAllByUserKeycloakSubAndAdventureStatus(String sub, String status);
+
+    List<ReviewEntity> findAllByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull(String sub, String status);
+
+    long countByUserKeycloakSubAndAdventureStatus(String sub, String status);
+
+    long countByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull(String sub, String status);
+
     List<ReviewEntity> findByAdventureId(Long id);
 }

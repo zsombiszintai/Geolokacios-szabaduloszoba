@@ -29,7 +29,8 @@ public class ModerationPromptScheduler {
         try {
             revisions.process(next.getId());
         } catch (RuntimeException error) {
-            log.warn("A moderálási prompt {}. változatának feldolgozása sikertelen", next.getId());
+            log.warn("Ütemezett promptjavítás sikertelen: promptVerzió={}, hibatípus={}",
+                    next.getId(), error.getClass().getSimpleName());
             revisions.recordFailure(next.getId());
         }
     }

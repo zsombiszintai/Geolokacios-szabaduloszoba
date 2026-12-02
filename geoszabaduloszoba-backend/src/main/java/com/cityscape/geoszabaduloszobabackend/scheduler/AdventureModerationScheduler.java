@@ -54,7 +54,7 @@ public class AdventureModerationScheduler {
                 if (!distanceOk) {
                     adventure.setStatus("REJECTED");
                     adventureRepository.save(adventure);
-                    log.warn("Kaland (ID: {}) elutasítva a túl nagy távolságok miatt.", adventure.getId());
+                    log.info("Kaland elbírálva: kalandId={}, döntés=REJECTED, ok=túl nagy állomástávolság", adventure.getId());
                     continue;
                 }
 
@@ -70,20 +70,22 @@ public class AdventureModerationScheduler {
                             : "A kaland nem felelt meg a moderációs elveknek.";
 
                     saveModerationReason(adventure, reason);
-                    log.info("Kaland (ID: {}) elutasítva AI által. Indok: {} (Trágár details: {}, Megfejthetőség details: {})",
-                            adventure.getId(), reason, aiResponse.getProfanityDetails(), aiResponse.getSolvabilityDetails());
                 } else {
                     adventure.setStatus("PUBLIC");
                     notificationService.notifyFirstAdventurePublication(adventure);
-                    log.info("Kaland (ID: {}) elfogadva!", adventure.getId());
                 }
 
                 adventureRepository.save(adventure);
+                log.info("Kaland elbírálva: kalandId={}, döntés={}, modell={}, promptVerzió={}, trágár={}, megfejthető={}",
+                        adventure.getId(), adventure.getStatus(), evaluation.model(),
+                        evaluation.promptVersionId() == null ? "beépített" : evaluation.promptVersionId(),
+                        aiResponse.isProfane(), aiResponse.isSolvable());
 
                 Thread.sleep(1000);
 
             } catch (Exception e) {
-                log.error("Hiba történt a(z) {} ID-jú kaland elbírálásakor: ", adventure.getId(), e);
+                log.error("Kaland elbírálása sikertelen: kalandId={}, hibatípus={}",
+                        adventure.getId(), e.getClass().getSimpleName());
             }
         }
     }

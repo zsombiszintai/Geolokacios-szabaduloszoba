@@ -7,6 +7,7 @@ import com.cityscape.geoszabaduloszobabackend.model.entity.ModerationPromptVersi
 import com.cityscape.geoszabaduloszobabackend.repository.AiModerationResponseRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.ModerationPromptVersionRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class ModerationPromptService {
     private final ModerationPromptVersionRepository versions;
@@ -50,6 +52,8 @@ public class ModerationPromptService {
                 || !Objects.equals(decision.getContentUpdatedAt(), adventure.getContentUpdatedAt())
                 || !input.equals(decision.getModerationInput())
                 || versions.existsBySourceDecisionId(decision.getId())) {
+            log.info("Promptjavítás nem indult: kalandId={}, jelentésId={}, ok=nincs új, azonos kalandváltozathoz tartozó naplózott jóváhagyás",
+                    adventure.getId(), reportId);
             return;
         }
 
@@ -57,5 +61,7 @@ public class ModerationPromptService {
         version.setSourceDecisionId(decision.getId());
         version.setSourceReportId(reportId);
         versions.save(version);
+        log.info("Promptjavítás sorba állítva: promptVerzió={}, kalandId={}, jelentésId={}, eredetiDöntésId={}",
+                version.getId(), adventure.getId(), reportId, decision.getId());
     }
 }

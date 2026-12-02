@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Objects;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class ModerationPromptRevisionService {
     private static final int MAX_GUIDANCE_LENGTH = 6000;
@@ -57,6 +59,8 @@ public class ModerationPromptRevisionService {
             return;
         }
 
+        log.info("Promptjavítás vizsgálata indul: promptVerzió={}, jelentésId={}, eredetiDöntésId={}",
+                id, candidate.getSourceReportId(), candidate.getSourceDecisionId());
         AiModerationResponseEntity original = decisions.findById(candidate.getSourceDecisionId()).orElse(null);
         AdventureReportEntity report = reports.findById(candidate.getSourceReportId()).orElse(null);
         if (original == null || report == null || report.getStatus() != AdventureReportEntity.Status.CONFIRMED
@@ -178,6 +182,7 @@ public class ModerationPromptRevisionService {
             locked.setActiveSlot(null);
             locked.setStatus(Status.SUPERSEDED);
             versions.flush();
+            log.info("Aktív prompt lecserélése: korábbiVerzió={}, újVerzió={}", locked.getId(), candidate.getId());
         }
         candidate.setActiveSlot(1);
         finish(candidate, Status.ACTIVE, "Az eredeti eset és a kontrollesetek átmentek.");
@@ -192,6 +197,8 @@ public class ModerationPromptRevisionService {
                         finish(version, Status.SKIPPED, "A modell vagy az adatbázis hibája miatt az ellenőrzés nem fejeződött be.");
                     } else {
                         version.setNextAttemptAt(Instant.now().plusSeconds(120));
+                        log.info("Promptjavítás újraütemezve: promptVerzió={}, próbálkozások={}, következőPróba={}",
+                                id, version.getAttempts(), version.getNextAttemptAt());
                     }
                 });
     }
@@ -200,6 +207,9 @@ public class ModerationPromptRevisionService {
         version.setStatus(status);
         version.setOutcome(outcome);
         version.setReviewedAt(Instant.now());
+        log.info("Promptjavítás lezárva: promptVerzió={}, előzőVerzió={}, jelentésId={}, eredetiDöntésId={}, döntés={}, ok={}",
+                version.getId(), version.getParentVersionId(), version.getSourceReportId(), version.getSourceDecisionId(),
+                status, outcome);
     }
 
     private record RevisionInput(String originalInstructions, String adventure, String activeGuidance,

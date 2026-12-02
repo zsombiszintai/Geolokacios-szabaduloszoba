@@ -14,6 +14,7 @@ import com.cityscape.geoszabaduloszobabackend.repository.StationRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
@@ -28,6 +29,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class AdventureReportService {
     private final AdventureReportRepository reports;
@@ -44,21 +46,28 @@ public class AdventureReportService {
         String description = details == null ? "" : details.strip();
         if (category == null || description.length() > 1000
                 || (category == Category.OTHER && description.isBlank())) {
+            log.info("Jelentésbeküldés elutasítva: kalandId={}, kategória={}, ok=érvénytelen adatok", adventureId, category);
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid report");
         }
 
         UserEntity reporter = users.getOrCreateCurrentUser();
         AdventureEntity adventure = adventures.findAdventureById(adventureId).orElse(null);
         if (adventure == null || !"PUBLIC".equals(adventure.getStatus())) {
+            log.info("Jelentésbeküldés elutasítva: kalandId={}, kategória={}, ok=a kaland nem nyilvános vagy nem létezik",
+                    adventureId, category);
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Public adventure not found");
         }
         AdventureReportEntity existing = reports.findByAdventureIdAndReporterIdAndCategoryAndOpenSlot(
                 adventureId, reporter.getId(), category, 1).orElse(null);
         if (existing != null) {
             if (isCurrent(existing, adventure)) {
+                log.info("Ismételt jelentés: kalandId={}, jelentésId={}, kategória={}",
+                        adventureId, existing.getId(), category);
                 return;
             }
             close(existing, Status.OBSOLETE, null);
+            log.info("Korábbi jelentés elévült: kalandId={}, jelentésId={}, ok=a kaland megváltozott",
+                    adventureId, existing.getId());
             reports.flush();
         }
 
@@ -68,22 +77,30 @@ public class AdventureReportService {
         report.setCategory(category);
         report.setDetails(description);
         reports.save(report);
+        log.info("Jelentés fogadva: kalandId={}, jelentésId={}, kategória={}, állapot={}",
+                adventureId, report.getId(), category, report.getStatus());
     }
 
     @Transactional
     public void review(Long adventureId, Long reportId) {
         AdventureEntity adventure = adventures.findAdventureById(adventureId).orElse(null);
         if (adventure == null) {
+            log.debug("Jelentésvizsgálat kihagyva: kalandId={}, jelentésId={}, ok=a kaland nem létezik",
+                    adventureId, reportId);
             return;
         }
         AdventureReportEntity report = reports.findForUpdateByIdAndAdventureId(reportId, adventureId).orElse(null);
         if (report == null || report.getStatus() != Status.PENDING
                 || report.getNextAttemptAt().isAfter(Instant.now())) {
+            log.debug("Jelentésvizsgálat kihagyva: kalandId={}, jelentésId={}, ok=a jelentés még vagy már nem vizsgálható",
+                    adventureId, reportId);
             return;
         }
 
         if (!"PUBLIC".equals(adventure.getStatus()) || !isCurrent(report, adventure)) {
             close(report, Status.OBSOLETE, null);
+            log.info("Jelentésvizsgálat lezárva: kalandId={}, jelentésId={}, döntés={}, ok=a kaland megváltozott vagy már nem nyilvános",
+                    adventureId, reportId, Status.OBSOLETE);
             return;
         }
 
@@ -96,6 +113,8 @@ public class AdventureReportService {
 
         if (!verdict.confirmed()) {
             close(report, Status.DISMISSED, null);
+            log.info("Jelentésvizsgálat lezárva: kalandId={}, jelentésId={}, döntés={}, ok=a kifogás nem igazolható",
+                    adventureId, reportId, Status.DISMISSED);
             return;
         }
 
@@ -109,16 +128,21 @@ public class AdventureReportService {
         moderationReason.setCreatedAt(LocalDateTime.now());
         moderationReasons.save(moderationReason);
 
-        // Only a fixed classification can influence the next adventure moderation prompt.
         report.setConfirmedCategory(verdict.category());
         close(report, Status.CONFIRMED, reason);
+        log.info("Jelentésvizsgálat lezárva: kalandId={}, jelentésId={}, döntés={}, igazoltKategória={}, kalandÁllapot={}",
+                adventureId, reportId, Status.CONFIRMED, verdict.category(), adventure.getStatus());
         promptService.queueRevision(adventure, reportId, AiModerationService.moderationInput(adventure, adventureStations));
     }
 
     @Transactional
     public void defer(Long reportId) {
         reports.findForUpdateById(reportId).filter(report -> report.getStatus() == Status.PENDING)
-                .ifPresent(report -> report.setNextAttemptAt(Instant.now().plusSeconds(120)));
+                .ifPresent(report -> {
+                    report.setNextAttemptAt(Instant.now().plusSeconds(120));
+                    log.info("Jelentésvizsgálat újraütemezve: jelentésId={}, következőPróba={}",
+                            reportId, report.getNextAttemptAt());
+                });
     }
 
     private boolean isCurrent(AdventureReportEntity report, AdventureEntity adventure) {

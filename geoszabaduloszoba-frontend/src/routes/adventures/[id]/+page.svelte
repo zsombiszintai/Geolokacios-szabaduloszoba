@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import LikeButton from '$lib/components/LikeButton.svelte';
 	import AdventureReviews from './AdventureReviews.svelte';
+	import AdventureReportForm from './AdventureReportForm.svelte';
 	import {
 		ChevronLeftOutline,
 		ChevronRightOutline,
@@ -442,6 +443,9 @@
 			</section>
 
 			<AdventureReviews reviews={adventure.reviews} />
+			{#key adventure.id}
+				<AdventureReportForm adventureId={adventure.id} />
+			{/key}
 		</div>
 
 		<footer class="fixed bottom-20 left-0 right-0 z-40 mx-auto w-full max-w-md px-6 pt-4 pb-2 bg-gradient-to-t from-[#F5F2EA] via-[#F5F2EA] to-transparent">

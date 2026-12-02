@@ -4,6 +4,7 @@ import com.cityscape.geoszabaduloszobabackend.model.enums.Difficulty;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
@@ -34,6 +35,9 @@ public class AdventureEntity {
 
     @com.fasterxml.jackson.annotation.JsonIgnore
     private Boolean previouslyPublished;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Instant contentUpdatedAt;
 
     @Column(nullable = false, updatable = false)
     private LocalDate createdAt = LocalDate.now();

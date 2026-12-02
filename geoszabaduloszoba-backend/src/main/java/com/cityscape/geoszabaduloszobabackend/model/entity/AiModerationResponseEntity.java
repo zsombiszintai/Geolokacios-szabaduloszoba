@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "ai_moderation_response")
 @Getter
@@ -33,4 +35,16 @@ public class AiModerationResponseEntity {
 
     @Column(columnDefinition = "TEXT")
     private String reason;
+
+    private Long promptVersionId;
+
+    private Instant contentUpdatedAt;
+
+    private String moderationModel;
+
+    @Column(columnDefinition = "TEXT")
+    private String moderationInstructions;
+
+    @Column(columnDefinition = "TEXT")
+    private String moderationInput;
 }

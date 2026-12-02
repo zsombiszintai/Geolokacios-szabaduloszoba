@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface AiModerationResponseRepository
         extends JpaRepository<AiModerationResponseEntity, Long> {
@@ -25,6 +26,8 @@ public interface AiModerationResponseRepository
     List<AiModerationResponseEntity> findLatestByAdventureIds(
             @Param("adventureIds") Collection<Long> adventureIds
     );
+
+    Optional<AiModerationResponseEntity> findFirstByAdventureIdOrderByIdDesc(Long adventureId);
 
     void deleteByAdventureId(Long adventureId);
 }

@@ -36,7 +36,7 @@ public class AdventureService{
     @Transactional
     public void saveModeration(
             Long adventureId,
-            ModerationResult result
+            ModerationEvaluation evaluation
     ) {
         AdventureEntity adventure = adventureRepository.findById(adventureId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -46,6 +46,7 @@ public class AdventureService{
 
         AiModerationResponseEntity entity =
                 new AiModerationResponseEntity();
+        ModerationResult result = evaluation.result();
 
         entity.setAdventure(adventure);
         entity.setProfane(result.isProfane());
@@ -54,6 +55,11 @@ public class AdventureService{
         entity.setSolvabilityDetails(result.getSolvabilityDetails());
         entity.setOverallApproved(result.isOverallApproved());
         entity.setReason(result.getReason());
+        entity.setPromptVersionId(evaluation.promptVersionId());
+        entity.setContentUpdatedAt(adventure.getContentUpdatedAt());
+        entity.setModerationModel(evaluation.model());
+        entity.setModerationInstructions(evaluation.instructions());
+        entity.setModerationInput(evaluation.input());
 
         moderationRepository.save(entity);
     }
@@ -237,6 +243,7 @@ public class AdventureService{
         existing.setTitle(updatedAdventure.getTitle());
         existing.setDescription(updatedAdventure.getDescription());
         existing.setDifficulty(updatedAdventure.getDifficulty());
+        existing.setContentUpdatedAt(java.time.Instant.now());
         if ("PUBLIC".equals(existing.getStatus())) {
             existing.setPreviouslyPublished(true);
         }

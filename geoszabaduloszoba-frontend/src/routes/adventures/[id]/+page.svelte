@@ -141,12 +141,18 @@
 		try {
 			const id = page.params.id;
 			if (!id) return;
+			const pathname = page.url.pathname;
 			const url = `https://api.zsomborszintai.com/api/adventures/${encodeURIComponent(id)}?includeStations=false`;
 
 			const res = await fetch(url, {
 				headers: { 'Authorization': `Bearer ${auth.token}` }
 			});
 
+			if (page.url.pathname !== pathname) return;
+			if (res.status === 400 || res.status === 404) {
+				await goto('/dashboard', { replaceState: true });
+				return;
+			}
 			if (res.ok) {
 				adventure = await res.json();
 			} else {

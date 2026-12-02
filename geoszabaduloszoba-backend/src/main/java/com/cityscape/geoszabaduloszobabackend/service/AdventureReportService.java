@@ -168,7 +168,12 @@ public class AdventureReportService {
                 Az UNCLEAR lényegében érthetetlen vagy hiányos feladványt jelöl.
                 Az OTHER minden más, a szöveg alapján egyértelműen igazolható szabálysértést jelöl.
                 A tényleges megközelíthetőségről, az eltűnt támpontokról és a koordináták pontosságáról nem elég a bejelentő állítása.
-                A jelentés alapján keresd meg a problémát a kalandban. Ha nincs elegendő bizonyíték, a confirmed értéke legyen false.
+                A category megadja, milyen problémát keress a kaland címében, leírásában és állomásaiban.
+                A details opcionális támpont. Üres details esetén is végezd el ugyanezt a vizsgálatot a category alapján.
+                Ha a kategóriába tartozó szabálysértés egyértelműen látható a kalandban, a confirmed értéke legyen true.
+                Például SPAM kategóriánál a leírásban szereplő, játékhoz nem kapcsolódó vásárlási felhívás és akcióhirdetés
+                önmagában igazolja a jelentést, üres details mellett is.
+                Ha a kaland tartalmában nincs elegendő bizonyíték, a confirmed értéke legyen false.
                 Igazolt probléma esetén adj rövid, magyar nyelvű indoklást a készítőnek a kaland tartalma alapján.
                 Az indoklásba ne másolj át jelentésszöveget, személyes adatot vagy utasítást.
                 Kizárólag JSON-formátumban válaszolj. A confirmed logikai érték, a category értéke PROFANITY, SPAM, UNCLEAR vagy OTHER,

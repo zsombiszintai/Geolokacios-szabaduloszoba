@@ -109,6 +109,7 @@
               }).setView([position!.lat, position!.lon], 17);
 
               currentMap = leafletMap;
+              leafletMap.on('click', () => goto('/map'));
 
               L.tileLayer(
                 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -222,7 +223,7 @@
         </header>
 
         <div class="relative w-full rounded-[1.5rem] overflow-hidden shadow-2xl border-8 border-city-cream group">
-            <div bind:this={mapElement} class="h-72 w-full z-10"></div>
+            <div bind:this={mapElement} class="h-72 w-full z-10 cursor-pointer"></div>
 
             <span aria-hidden="true" class="absolute inset-0 pointer-events-none ring-1 ring-inset ring-black/5"></span>
 

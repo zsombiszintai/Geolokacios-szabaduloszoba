@@ -2,11 +2,14 @@
     import { BellOutline, CloseOutline } from 'flowbite-svelte-icons';
     import { auth } from '$lib/auth.svelte';
 
-    type NotificationType = 'ADVENTURE_LIKED' | 'ADVENTURE_RATED' | 'LIST_CREATED' | 'ADVENTURE_PUBLISHED' | 'USER_FOLLOWED';
+    type SocialNotificationType = 'ADVENTURE_LIKED' | 'ADVENTURE_RATED' | 'LIST_CREATED' | 'ADVENTURE_PUBLISHED' | 'USER_FOLLOWED';
+    type ReportNotificationType = 'REPORT_CONFIRMED' | 'REPORT_DISMISSED' | 'REPORT_OBSOLETE';
+    type NotificationType = SocialNotificationType | ReportNotificationType;
     type Notification = {
         id: number;
         type: NotificationType;
-        actorUsername: string;
+        actorUsername: string | null;
+        subjectTitle?: string | null;
         createdAt: string;
         readAt: string | null;
     };
@@ -20,13 +23,22 @@
     let nextBefore = $state<number | null>(null);
     let bell: HTMLButtonElement;
 
-    const messages: Record<NotificationType, string> = {
+    const messages: Record<SocialNotificationType, string> = {
         ADVENTURE_LIKED: 'kedvelte a kalandodat.',
         ADVENTURE_RATED: 'értékelte a kalandodat.',
         LIST_CREATED: 'létrehozott egy listát.',
         ADVENTURE_PUBLISHED: 'közzétett egy kalandot.',
         USER_FOLLOWED: 'bekövetett téged.'
     };
+    const reportMessages: Record<ReportNotificationType, string> = {
+        REPORT_CONFIRMED: 'A jelentésedben jelzett problémát igazoltuk, és a kalandot levettük a nyilvános listáról.',
+        REPORT_DISMISSED: 'Lezártuk a jelentésedet. A jelzett problémát nem tudtuk igazolni.',
+        REPORT_OBSOLETE: 'A jelentésedet lezártuk, mert a kaland megváltozott vagy már nem nyilvános.'
+    };
+
+    function isReportOutcome(type: NotificationType): type is ReportNotificationType {
+        return type in reportMessages;
+    }
     const dateFormat = new Intl.DateTimeFormat('hu-HU', { dateStyle: 'short', timeStyle: 'short' });
 
     async function request(path = '', method = 'GET') {
@@ -125,8 +137,13 @@
                 <li class="flex items-start gap-2 px-4 py-3 {item.readAt ? '' : 'bg-emerald-50'}">
                     <div class="min-w-0 flex-1">
                         <p class="break-words text-sm">
-                            <strong>{item.actorUsername || 'Egy felhasználó'}</strong>
-                            {messages[item.type]}
+                            {#if isReportOutcome(item.type)}
+                                {#if item.subjectTitle}<strong class="block">{item.subjectTitle}</strong>{/if}
+                                {reportMessages[item.type]}
+                            {:else}
+                                <strong>{item.actorUsername || 'Egy felhasználó'}</strong>
+                                {messages[item.type]}
+                            {/if}
                         </p>
                         <time datetime={item.createdAt} class="text-xs text-stone-600">{dateFormat.format(new Date(item.createdAt))}</time>
                         {#if !item.readAt}

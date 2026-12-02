@@ -1,6 +1,7 @@
 package com.cityscape.geoszabaduloszobabackend.service;
 
 import com.cityscape.geoszabaduloszobabackend.model.entity.AdventureEntity;
+import com.cityscape.geoszabaduloszobabackend.model.entity.AdventureReportEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.NotificationEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.UserEntity;
 import com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType;
@@ -33,6 +34,20 @@ public class NotificationService {
     public void notifyFollowers(UserEntity actor, NotificationType type, Long targetId) {
         for (var follow : follows.findAllByFollowedKeycloakSub(actor.getKeycloakSub())) {
             notifyUser(follow.getFollower(), actor, type, targetId);
+        }
+    }
+
+    public void notifyReportOutcome(AdventureReportEntity report) {
+        NotificationType type = switch (report.getStatus()) {
+            case CONFIRMED -> NotificationType.REPORT_CONFIRMED;
+            case DISMISSED -> NotificationType.REPORT_DISMISSED;
+            case OBSOLETE -> NotificationType.REPORT_OBSOLETE;
+            case PENDING -> throw new IllegalArgumentException("Only a closed report has an outcome");
+        };
+        UserEntity recipient = report.getReporter();
+        if (!UserEntity.DELETED_SUBJECT.equals(recipient.getKeycloakSub())) {
+            notifications.save(NotificationEntity.reportOutcome(
+                    recipient, type, report.getId(), report.getAdventure().getTitle()));
         }
     }
 

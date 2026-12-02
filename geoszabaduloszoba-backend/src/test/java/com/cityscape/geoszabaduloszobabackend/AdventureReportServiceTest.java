@@ -9,6 +9,7 @@ import com.cityscape.geoszabaduloszobabackend.repository.StationRepository;
 import com.cityscape.geoszabaduloszobabackend.service.AdventureReportService;
 import com.cityscape.geoszabaduloszobabackend.service.UserService;
 import com.cityscape.geoszabaduloszobabackend.service.ModerationPromptService;
+import com.cityscape.geoszabaduloszobabackend.service.NotificationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,9 +32,10 @@ class AdventureReportServiceTest {
     private final AdventureRepository adventures = mock(AdventureRepository.class);
     private final ModerationResponseRepository reasons = mock(ModerationResponseRepository.class);
     private final ChatModel model = mock(ChatModel.class);
+    private final NotificationService notifications = mock(NotificationService.class);
     private final AdventureReportService service = new AdventureReportService(reports,
             mock(StationRepository.class), reasons, mock(UserService.class), adventures, model, new ObjectMapper(),
-            mock(ModerationPromptService.class));
+            mock(ModerationPromptService.class), notifications);
     private final AdventureReportEntity report = new AdventureReportEntity();
     private final AdventureEntity adventure = new AdventureEntity();
 
@@ -60,6 +62,7 @@ class AdventureReportServiceTest {
         assertEquals(AdventureReportEntity.Category.OTHER, report.getCategory());
         assertEquals(AdventureReportEntity.Category.SPAM, report.getConfirmedCategory());
         assertNull(report.getOpenSlot());
+        verify(notifications).notifyReportOutcome(report);
         verify(reasons).save(argThat(reason -> reason.getAdventure() == adventure
                 && "A leiras reklam.".equals(reason.getReason())));
     }
@@ -72,7 +75,22 @@ class AdventureReportServiceTest {
 
         assertEquals("PUBLIC", adventure.getStatus());
         assertEquals(AdventureReportEntity.Status.OBSOLETE, report.getStatus());
+        verify(notifications).notifyReportOutcome(report);
         verifyNoInteractions(model, reasons);
+    }
+
+    @Test
+    void dismissedReportNotifiesReporterAndLeavesAdventurePublic() {
+        reply("""
+                {"confirmed":false,"category":"OTHER","reason":""}
+                """);
+
+        service.review(5L, 1L);
+
+        assertEquals("PUBLIC", adventure.getStatus());
+        assertEquals(AdventureReportEntity.Status.DISMISSED, report.getStatus());
+        verify(notifications).notifyReportOutcome(report);
+        verifyNoInteractions(reasons);
     }
 
     @Test
@@ -85,6 +103,7 @@ class AdventureReportServiceTest {
 
         assertEquals("PUBLIC", adventure.getStatus());
         assertEquals(AdventureReportEntity.Status.PENDING, report.getStatus());
+        verifyNoInteractions(notifications);
         verifyNoInteractions(reasons);
     }
 

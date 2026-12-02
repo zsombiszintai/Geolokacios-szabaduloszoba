@@ -23,7 +23,7 @@ public class NotificationAPI {
     private final KeycloakAdminService keycloak;
 
     public record NotificationItem(Long id, NotificationType type, String actorUsername,
-                                   Instant createdAt, Instant readAt) {}
+                                   Instant createdAt, Instant readAt, String subjectTitle) {}
     public record Inbox(List<NotificationItem> items, Long nextBefore, long unreadCount) {}
     public record UnreadCount(long unreadCount) {}
 
@@ -36,8 +36,9 @@ public class NotificationAPI {
         var actorNames = new HashMap<String, String>();
         var items = page.getContent().stream()
                 .map(row -> new NotificationItem(row.getId(), row.getType(),
-                        actorNames.computeIfAbsent(row.getActor().getKeycloakSub(), this::actorName),
-                        row.getCreatedAt(), row.getReadAt()))
+                        row.getType().isReportOutcome() ? null
+                                : actorNames.computeIfAbsent(row.getActor().getKeycloakSub(), this::actorName),
+                        row.getCreatedAt(), row.getReadAt(), row.getSubjectTitle()))
                 .toList();
         Long nextBefore = page.hasNext() ? items.get(items.size() - 1).id() : null;
         return new Inbox(items, nextBefore, count);

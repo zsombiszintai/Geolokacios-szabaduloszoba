@@ -40,6 +40,7 @@ public class AdventureReportService {
     private final ChatModel chatModel;
     private final ObjectMapper objectMapper;
     private final ModerationPromptService promptService;
+    private final NotificationService notificationService;
 
     @Transactional
     public void submit(Long adventureId, Category category, String details) {
@@ -155,6 +156,7 @@ public class AdventureReportService {
         report.setReviewReason(reason);
         report.setReviewedAt(Instant.now());
         report.setOpenSlot(null);
+        notificationService.notifyReportOutcome(report);
     }
 
     private Verdict evaluate(ReviewInput input) {

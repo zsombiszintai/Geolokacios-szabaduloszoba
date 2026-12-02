@@ -257,9 +257,8 @@
 
 		<div class="absolute right-6 flex items-center gap-1">
 			{#key adventure.id}
-				{#key adventure.id}
-					<LikeButton type="ADVENTURE" likedId={String(adventure.id)} likeCount={adventure.likeCount} />
-				{/key}
+				<LikeButton type="ADVENTURE" likedId={String(adventure.id)} likeCount={adventure.likeCount} />
+				<AdventureReportForm adventureId={adventure.id} />
 			{/key}
 			<button
 				class="p-2 text-[#8D7462] hover:text-[#2F5D50] hover:bg-[#2F5D50]/5 rounded-xl transition-all"
@@ -443,9 +442,6 @@
 			</section>
 
 			<AdventureReviews reviews={adventure.reviews} />
-			{#key adventure.id}
-				<AdventureReportForm adventureId={adventure.id} />
-			{/key}
 		</div>
 
 		<footer class="fixed bottom-20 left-0 right-0 z-40 mx-auto w-full max-w-md px-6 pt-4 pb-2 bg-gradient-to-t from-[#F5F2EA] via-[#F5F2EA] to-transparent">

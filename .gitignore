@@ -52,3 +52,4 @@ geoszabaduloszoba-backend/src/main/resources/application-local.yml
 !/geoszabaduloszoba-backend/sql/adventure_like_count.sql
 /geoszabaduloszoba-backend/sql
 development/api-auth.postman_collection.json
+geoszabaduloszoba-backend/sql/notification-report-outcomes.sql

@@ -39,6 +39,9 @@ public class NotificationEntity {
     @Column(name = "target_id", nullable = false)
     private Long targetId;
 
+    @Column(length = 50)
+    private String subjectTitle;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -51,5 +54,12 @@ public class NotificationEntity {
         this.actor = actor;
         this.type = type;
         this.targetId = targetId;
+    }
+
+    public static NotificationEntity reportOutcome(UserEntity recipient, NotificationType type, Long reportId, String title) {
+        // System outcomes have no external actor. The recipient fills the existing non-null actor key.
+        NotificationEntity notification = new NotificationEntity(recipient, recipient, type, reportId);
+        notification.subjectTitle = title;
+        return notification;
     }
 }

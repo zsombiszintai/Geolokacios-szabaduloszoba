@@ -24,8 +24,6 @@ public interface AdventureRepository extends JpaRepository<AdventureEntity, Long
 
     List<AdventureEntity> findAllByCreator(UserEntity creator);
 
-    List<AdventureEntity> findAllByCreatorKeycloakSub(String sub);
-
     List<AdventureEntity> findAllByCreatorKeycloakSubAndStatus(String sub, String status);
 
     long countByCreatorKeycloakSubAndStatus(String sub, String status);

@@ -151,7 +151,7 @@ public class AdventureService{
 
 
     public AdventureDetails getDetails(Long id, boolean includeStations) {
-        var adventure = adventurePageStatisticsRepository.findById(id)
+        var adventure = adventurePageStatisticsRepository.findByIdAndStatus(id, "PUBLIC")
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Kaland nem található"));
         List<StationEntity> stations = includeStations
                 ? stationRepository.findAllByAdventureIdAndSeqNumberGreaterThanOrderBySeqNumberAsc(id, 0)

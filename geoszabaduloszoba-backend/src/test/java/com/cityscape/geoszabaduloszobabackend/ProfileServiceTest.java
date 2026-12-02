@@ -16,7 +16,7 @@ import static org.mockito.Mockito.*;
 
 class ProfileServiceTest {
     @Test
-    void anotherUsersProfileUsesPublicAdventureQueries() {
+    void profilesUsePublicQueriesForCreatedAdventures() {
         UserService users = mock(UserService.class);
         KeycloakAdminService keycloak = mock(KeycloakAdminService.class);
         AdventureRepository adventures = mock(AdventureRepository.class);
@@ -46,13 +46,9 @@ class ProfileServiceTest {
         verify(abandoned).findAllByUserKeycloakSubAndAdventureStatus("creator-sub", "PUBLIC");
         verify(reviews).findAllByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull("creator-sub", "PUBLIC");
         verify(reviews).findAllByUserKeycloakSubAndAdventureStatus("creator-sub", "PUBLIC");
-        verify(adventures, never()).findAllByCreatorKeycloakSub("creator-sub");
 
-        AdventureEntity draft = new AdventureEntity();
-        draft.setStatus("DRAFT");
-        when(adventures.findAllByCreatorKeycloakSub("creator-sub")).thenReturn(List.of(published, draft));
         when(users.getCurrentUserId()).thenReturn("creator-sub");
 
-        assertEquals(List.of(published, draft), profiles.getListByType(null, "created"));
+        assertEquals(List.of(published), profiles.getListByType(null, "created"));
     }
 }

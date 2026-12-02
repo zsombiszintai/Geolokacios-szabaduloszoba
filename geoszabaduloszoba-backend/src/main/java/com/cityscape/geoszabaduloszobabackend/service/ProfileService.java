@@ -57,7 +57,6 @@ public class ProfileService {
         );
         String sub = keycloakUser.getId();
         if (!sub.equals(userService.getCurrentUserId())) {
-            profile.setOwnedCount(adventureRepository.countByCreatorKeycloakSubAndStatus(sub, PUBLIC));
             profile.setCompletedCount(completedRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
             profile.setAbandonedCount(abandonedRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
             profile.setRatedCount(reviewRepository.countByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull(sub, PUBLIC));
@@ -81,6 +80,7 @@ public class ProfileService {
         BeanUtils.copyProperties(storedStats, response);
 
         response.setUsername(username);
+        response.setOwnedCount(adventureRepository.countByCreatorKeycloakSubAndStatus(keycloakSub, PUBLIC));
         response.setProfilePictureUrl(
                 formatAvatarUrl(storedStats.getProfilePictureUrl())
         );
@@ -118,9 +118,7 @@ public class ProfileService {
                     .map(AbandonedAdventureEntity::getAdventure)
                     .toList();
 
-            case "created" -> ownProfile
-                    ? adventureRepository.findAllByCreatorKeycloakSub(targetSub)
-                    : adventureRepository.findAllByCreatorKeycloakSubAndStatus(targetSub, PUBLIC);
+            case "created" -> adventureRepository.findAllByCreatorKeycloakSubAndStatus(targetSub, PUBLIC);
 
             case "rated" -> ownProfile
                     ? reviewRepository.findAllByUserKeycloakSubAndRatingIsNotNull(targetSub)

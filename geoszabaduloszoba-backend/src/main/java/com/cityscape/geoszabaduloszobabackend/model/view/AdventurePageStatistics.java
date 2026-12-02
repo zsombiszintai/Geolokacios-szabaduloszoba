@@ -16,14 +16,19 @@ import org.hibernate.annotations.Subselect;
 @Getter
 @Setter
 @Subselect("""
-        SELECT adventure_id, like_count, title, description, difficulty, average_time_in_seconds,
-               average_rating, total_distance, creator_subject, creator_picture, has_starting_station
-        FROM public.adventure_page_statistics
+        SELECT statistics.adventure_id, statistics.like_count, statistics.title, statistics.description,
+               statistics.difficulty, statistics.average_time_in_seconds, statistics.average_rating,
+               statistics.total_distance, statistics.creator_subject, statistics.creator_picture,
+               statistics.has_starting_station, adventure.status
+        FROM public.adventure_page_statistics statistics
+        JOIN public.adventure adventure ON adventure.id = statistics.adventure_id
         """)
 public class AdventurePageStatistics {
     @Id
     @Column(name = "adventure_id")
     private Long id;
+
+    private String status;
 
     @Column(name = "like_count")
     private long likeCount;

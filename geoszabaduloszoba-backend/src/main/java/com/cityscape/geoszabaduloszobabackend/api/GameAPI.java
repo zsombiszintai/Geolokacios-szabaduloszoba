@@ -2,6 +2,7 @@ package com.cityscape.geoszabaduloszobabackend.api;
 
 import com.cityscape.geoszabaduloszobabackend.model.dto.ActiveGameDTO;
 import com.cityscape.geoszabaduloszobabackend.model.dto.GameSessionDTO;
+import com.cityscape.geoszabaduloszobabackend.model.entity.AbandonedAdventureEntity;
 import com.cityscape.geoszabaduloszobabackend.service.GameService;
 import com.cityscape.geoszabaduloszobabackend.api.mapper.ApiMapper;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,7 @@ public class GameAPI {
     public GameSessionDTO updateStatus(
             @RequestBody ActiveGameDTO dto) {
         var session = gameService.updateActiveGame(apiMapper.toGameUpdate(dto));
-        return apiMapper.toDto(session, gameService.version(session), gameService.sign(session));
+        return checkpoint(session);
     }
 
     @PostMapping("/finish")
@@ -36,6 +37,21 @@ public class GameAPI {
     public GameSessionDTO getSession(
             @PathVariable("sessionId") Long sessionId) {
         var session = gameService.getSession(sessionId);
-        return apiMapper.toDto(session, gameService.version(session), gameService.sign(session));
+        return checkpoint(session);
+    }
+
+    @PostMapping("/session/{sessionId}/resume")
+    public GameSessionDTO resume(@PathVariable Long sessionId) {
+        return checkpoint(gameService.resumeGame(sessionId));
+    }
+
+    @PostMapping("/pause")
+    public GameSessionDTO pause(@RequestBody ActiveGameDTO dto) {
+        return checkpoint(gameService.pauseGame(apiMapper.toGameUpdate(dto)));
+    }
+
+    private GameSessionDTO checkpoint(AbandonedAdventureEntity session) {
+        return apiMapper.toDto(session, gameService.version(session), gameService.sign(session),
+                gameService.elapsedTime(session));
     }
 }

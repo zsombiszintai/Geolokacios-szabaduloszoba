@@ -67,6 +67,33 @@ public class GameService {
         return abandonedRepository.save(existing);
     }
 
+    public int elapsedTime(AbandonedAdventureEntity session) {
+        int saved = session.getElapsedSec() == null ? 0 : session.getElapsedSec();
+        if (session.isCompleted() || Boolean.TRUE.equals(session.getClockPaused())) return saved;
+        var origin = session.getClockStartedAt() == null ? session.getStartedAt() : session.getClockStartedAt();
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(saved, Duration.between(origin, LocalDateTime.now()).getSeconds()));
+    }
+
+    public AbandonedAdventureEntity resumeGame(Long sessionId) {
+        var session = getLockedSession(sessionId, userService.getCurrentUserId());
+        if (!session.isCompleted() && Boolean.TRUE.equals(session.getClockPaused())) {
+            session.setClockStartedAt(LocalDateTime.now().minusSeconds(elapsedTime(session)));
+            session.setClockPaused(false);
+        }
+        return session;
+    }
+
+    public AbandonedAdventureEntity pauseGame(GameUpdate dto) {
+        var session = getLockedSession(dto.sessionId(), userService.getCurrentUserId());
+        if (session.isCompleted() || (Boolean.TRUE.equals(session.getClockPaused())
+                && dto.requestId() != null && dto.requestId().equals(session.getLastSaveRequestId()))) {
+            return session;
+        }
+        applyProgress(session, dto);
+        session.setClockPaused(true);
+        return session;
+    }
+
     public void finishGame(GameUpdate dto) {
         String keycloakSub = userService.getCurrentUserId();
         var existing = getLockedSession(dto.sessionId(), keycloakSub);
@@ -118,10 +145,8 @@ public class GameService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A mentés alapjául szolgáló verzió megváltozott.");
         }
 
-        int savedElapsed = session.getElapsedSec() == null ? 0 : session.getElapsedSec();
-        long maxElapsed = Math.max(savedElapsed, Duration.between(session.getStartedAt(), LocalDateTime.now()).getSeconds() + 5);
-        if (update.elapsedSec() == null || update.elapsedSec() < savedElapsed || update.elapsedSec() > maxElapsed
-                || update.distanceInMeters() == null || !Double.isFinite(update.distanceInMeters())
+        int elapsed = elapsedTime(session);
+        if (update.distanceInMeters() == null || !Double.isFinite(update.distanceInMeters())
                 || update.distanceInMeters() < 0 || update.advances() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Érvénytelen játékállapot.");
         }
@@ -141,7 +166,7 @@ public class GameService {
 
         session.setLastStationId(station.getId());
         session.setPoints(points);
-        session.setElapsedSec(update.elapsedSec());
+        session.setElapsedSec(elapsed);
         session.setDistanceTravelled(update.distanceInMeters());
         session.setSaveVersion(version(session) + 1);
         session.setLastSaveRequestId(update.requestId());
@@ -234,6 +259,8 @@ public class GameService {
                 @Mapping(target = "adventure", source = "adventure"),
                 @Mapping(target = "lastStationId", source = "firstStationId"),
                 @Mapping(target = "startedAt", expression = "java(LocalDateTime.now())"),
+                @Mapping(target = "clockStartedAt", ignore = true),
+                @Mapping(target = "clockPaused", ignore = true),
                 @Mapping(target = "distanceTravelled", constant = "0.0"),
                 @Mapping(target = "elapsedSec", constant = "0"),
                 @Mapping(target = "points", constant = "0"),

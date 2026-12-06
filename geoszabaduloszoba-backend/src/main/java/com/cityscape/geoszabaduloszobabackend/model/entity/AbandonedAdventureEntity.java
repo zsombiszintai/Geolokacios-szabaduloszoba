@@ -23,6 +23,8 @@ public class AbandonedAdventureEntity {
     private AdventureEntity adventure;
 
     private LocalDateTime startedAt = LocalDateTime.now();
+    private LocalDateTime clockStartedAt;
+    private Boolean clockPaused;
 
     private Long lastStationId;
 

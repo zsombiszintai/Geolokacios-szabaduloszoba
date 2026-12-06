@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { auth } from '$lib/auth.svelte';
 	import { StarSolid, RefreshOutline, SearchOutline, CloseOutline } from 'flowbite-svelte-icons';
 
@@ -37,7 +38,17 @@
 		if (reviews.ok) {
 			for (const review of await reviews.json()) reviewTexts[review.adventureId] = review.reviewText || '';
 		}
+		const requestedReview = Number(page.url.searchParams.get('review'));
+		const adventure = adventures.find(item => item.adventureId === requestedReview);
+		if (adventure) openReview(adventure);
 	});
+
+	function openReview(adventure: CompletedAdventure) {
+		selectedAdv = adventure;
+		rating = adventure.rating ?? 0;
+		reviewText = reviewTexts[adventure.adventureId] ?? '';
+		reviewError = '';
+	}
 
 	function formatDuration(seconds: number) {
 		const h = Math.floor(seconds / 3600);
@@ -113,7 +124,7 @@
 	<section class="space-y-4">
 		{#each filteredAdventures as adv (adv.id)}
 			<button
-				onclick={() => { selectedAdv = adv; rating = adv.rating || 0; reviewText = reviewTexts[adv.adventureId] || ''; reviewError = ''; }}
+				onclick={() => openReview(adv)}
 				class="grid grid-cols-[2fr_1fr_1fr] w-full items-center bg-[#8D7462]/90 p-5 rounded-3xl shadow-xl transition-all active:scale-[0.98] text-left border border-white/10"
 			>
 				<header class="overflow-hidden">

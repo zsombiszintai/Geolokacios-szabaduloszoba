@@ -57,10 +57,10 @@ public class ApiMapper {
                 source.elapsedSec(), source.distanceInMeters(), source.advances());
     }
 
-    public GameSessionDTO toDto(AbandonedAdventureEntity session, long version, String signature) {
+    public GameSessionDTO toDto(AbandonedAdventureEntity session, long version, String signature, int clockElapsedSec) {
         return new GameSessionDTO(session.getId(), session.getAdventure().getId(), session.getLastStationId(),
                 session.getElapsedSec(), session.getDistanceTravelled(), session.getPoints(), session.isCompleted(),
-                version, signature, session.getLastSaveRequestId());
+                version, signature, session.getLastSaveRequestId(), clockElapsedSec);
     }
 
     public AbandonedAdventureDTO toDto(AbandonedAdventure source) {

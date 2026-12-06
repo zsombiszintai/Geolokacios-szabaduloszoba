@@ -44,6 +44,7 @@
     const activePath = $derived($page.url.pathname);
     const hideNavbarPaths = ['/login', '/register', '/'];
     const showNavbar = $derived(!hideNavbarPaths.includes(activePath));
+    const isGame = $derived(activePath === '/game' || activePath === '/game/navigation');
     let lastSettingsExit = $state<URL>();
 
     afterNavigate(({ from, to }) => {
@@ -96,7 +97,7 @@
 
 {:else if auth.authenticated}
 
-<div class="flex flex-col min-h-screen bg-[#F5F2EA]">
+<div class="flex flex-col bg-[#F5F2EA] {isGame ? 'h-dvh overflow-hidden' : 'min-h-screen'}">
     
     {#if showNavbar}
         <header class="fixed top-0 left-0 w-full h-16 bg-[#2F5D50] text-[#F5F2EA] flex items-center justify-between px-6 z-50 shadow-md">
@@ -117,7 +118,7 @@
         </header>
     {/if}
 
-    <main class="flex-grow w-full {showNavbar ? 'pt-20 pb-20' : ''}">
+    <main class="flex-grow w-full {isGame ? 'min-h-0 overflow-hidden' : ''} {showNavbar ? 'pt-20 pb-20' : ''}">
         {@render children()}
     </main>
 

@@ -297,15 +297,14 @@ public class AdventureService{
             List<StationEntity> stations,
             boolean draft
     ) {
-        if (stations == null || stations.isEmpty()) {
-            if (draft) {
-                return List.of();
-            }
-
+        if (!draft && (stations == null || stations.size() < 2)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Legalább egy állomás szükséges."
+                    "A kalandhoz kiindulópont és célállomás szükséges."
             );
+        }
+        if (stations == null || stations.isEmpty()) {
+            return List.of();
         }
 
         for (StationEntity station : stations) {

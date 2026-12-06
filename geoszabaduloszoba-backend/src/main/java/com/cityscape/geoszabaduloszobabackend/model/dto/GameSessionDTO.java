@@ -12,5 +12,6 @@ public record GameSessionDTO(
         boolean completed,
         long version,
         String signature,
-        UUID lastRequestId
+        UUID lastRequestId,
+        int clockElapsedSec
 ) {}

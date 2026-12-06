@@ -200,8 +200,8 @@
 			return;
 		}
 
-		if (stations.length === 0) {
-			errorMessage = 'Legalább egy állomás szükséges!';
+		if (stations.length < 2) {
+			errorMessage = 'A kalandhoz kiindulópont és célállomás szükséges!';
 			return;
 		}
 
@@ -214,15 +214,15 @@
 			if (i === stations.length - 1) continue;
 
 			if (!s.content.riddle.trim()) {
-				errorMessage = `A(z) ${i + 1}. állomás rejtvénye hiányzik!`;
+				errorMessage = `A(z) ${i + 2}. állomáshoz vezető rejtvény hiányzik!`;
 				return;
 			}
 			if (!s.content.explanation.trim()) {
-				errorMessage = `A(z) ${i + 1}. állomás magyarázata (érdekesség) kötelező!`;
+				errorMessage = `A(z) ${i + 2}. állomáshoz vezető rejtvény magyarázata (érdekesség) kötelező!`;
 				return;
 			}
 			if (s.content.hints.some(h => !h.trim())) {
-				errorMessage = `A(z) ${i + 1}. állomáshoz mind a 3 segítséget meg kell adnod!`;
+				errorMessage = `A(z) ${i + 2}. állomáshoz mind a 3 segítséget meg kell adnod!`;
 				return;
 			}
 		}
@@ -334,10 +334,10 @@
              </span>
 							<hgroup>
 								<p class="text-[10px] font-black text-white/50 uppercase tracking-widest leading-none">Állomás</p>
-								<h3 class="text-white font-black text-xl tracking-tight">{i === stations.length - 1 ? 'Célállomás' : i === 0 ? 'Kezdőállomás' : 'Helyszín'}</h3>
+								<h3 class="text-white font-black text-xl tracking-tight">{i === stations.length - 1 ? 'Célállomás' : i === 0 ? 'Kiindulópont' : 'Helyszín'}</h3>
 							</hgroup>
 						</div>
-						{#if stations.length > 1}
+						{#if stations.length > 2}
 							<button onclick={() => removeStation(i)} class="p-2 bg-black/20 rounded-xl text-white/70 hover:text-white transition-colors">
 								<CloseOutline width="18" height="18" class="" aria-hidden="true" />
 							</button>
@@ -349,7 +349,7 @@
 							<p class="text-sm text-white">A kaland az ideérkezéssel ér véget.</p>
 						{:else}
 							<fieldset class="min-w-0 space-y-2">
-								<legend class="text-[10px] font-black text-[#F5F2EA]/60 uppercase ml-2">feladvány</legend>
+								<legend class="text-[10px] font-black text-[#F5F2EA]/60 uppercase ml-2">Feladvány a(z) {i + 2}. állomáshoz</legend>
 								<textarea
 									aria-label="Feladvány" class="input-card-inner min-h-[80px]"
 									placeholder="Add meg a rejtvényt..."
@@ -399,7 +399,7 @@
 			<button
 				class="w-full bg-[#2F5D50] text-white py-5 rounded-[2rem] font-black uppercase tracking-[0.2em] shadow-2xl active:scale-95 transition-all disabled:opacity-30"
 				onclick={handleSubmit}
-				disabled={!title || stations.length === 0}
+				disabled={!title || stations.length < 2}
 			>
 				Módosítások Publikálása
 			</button>

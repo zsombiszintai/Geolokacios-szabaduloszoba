@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -90,5 +91,23 @@ class GameSaveTest {
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
         verify(sessions, never()).save(session);
+    }
+
+    @Test
+    void pauseUsesServerTimeAndResumeExcludesThePausedPeriod() {
+        session.setStartedAt(LocalDateTime.now().minusMinutes(5));
+        var request = new GameUpdate(1L, 0L, games.sign(session), UUID.randomUUID(), 0, 5.0, List.of());
+
+        assertThat(games.elapsedTime(session)).isGreaterThanOrEqualTo(300);
+        games.pauseGame(request);
+        int elapsedAtExit = session.getElapsedSec();
+        assertThat(elapsedAtExit).isGreaterThanOrEqualTo(300);
+
+        session.setStartedAt(LocalDateTime.now().minusMinutes(10));
+        assertThat(games.elapsedTime(session)).isEqualTo(elapsedAtExit);
+        assertThat(games.pauseGame(request).getSaveVersion()).isEqualTo(1L);
+
+        games.resumeGame(1L);
+        assertThat(games.elapsedTime(session)).isBetween(elapsedAtExit, elapsedAtExit + 5);
     }
 }

@@ -74,10 +74,11 @@ public class GameService {
         return (int) Math.min(Integer.MAX_VALUE, Math.max(saved, Duration.between(origin, LocalDateTime.now()).getSeconds()));
     }
 
-    public AbandonedAdventureEntity resumeGame(Long sessionId) {
+    public AbandonedAdventureEntity resumeGame(Long sessionId, boolean fromCheckpoint) {
         var session = getLockedSession(sessionId, userService.getCurrentUserId());
-        if (!session.isCompleted() && Boolean.TRUE.equals(session.getClockPaused())) {
-            session.setClockStartedAt(LocalDateTime.now().minusSeconds(elapsedTime(session)));
+        if (!session.isCompleted() && (fromCheckpoint || Boolean.TRUE.equals(session.getClockPaused()))) {
+            int saved = session.getElapsedSec() == null ? 0 : session.getElapsedSec();
+            session.setClockStartedAt(LocalDateTime.now().minusSeconds(saved));
             session.setClockPaused(false);
         }
         return session;

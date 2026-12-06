@@ -107,7 +107,16 @@ class GameSaveTest {
         assertThat(games.elapsedTime(session)).isEqualTo(elapsedAtExit);
         assertThat(games.pauseGame(request).getSaveVersion()).isEqualTo(1L);
 
-        games.resumeGame(1L);
+        games.resumeGame(1L, false);
         assertThat(games.elapsedTime(session)).isBetween(elapsedAtExit, elapsedAtExit + 5);
+    }
+
+    @Test
+    void continueFromSavedGamesUsesTheCheckpointEvenWhenTheOldClockWasRunning() {
+        session.setStartedAt(LocalDateTime.now().minusMinutes(15));
+        session.setElapsedSec(75);
+
+        assertThat(games.elapsedTime(games.resumeGame(1L, false))).isGreaterThanOrEqualTo(900);
+        assertThat(games.elapsedTime(games.resumeGame(1L, true))).isBetween(75, 80);
     }
 }

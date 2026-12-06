@@ -2,7 +2,12 @@ import { auth } from '$lib/auth.svelte';
 import { onMount, onDestroy } from 'svelte';
 import { page } from '$app/state';
 import type { Map as LeafletMap, Marker } from 'leaflet';
-import { beforeNavigate, goto } from '$app/navigation';
+import { beforeNavigate, goto, replaceState } from '$app/navigation';
+
+type Coordinates = { lat: number; lon: number };
+type TravelSample = Coordinates & { timestamp: number; accuracy: number };
+
+const travelSampleIntervalMs = 10_000;
 
 export function createGameplay() {
 	const sessionId = $derived(Number(page.url.searchParams.get('sessionId')));
@@ -12,11 +17,15 @@ export function createGameplay() {
 	let elapsedSec = $state(0);
 	let clockOriginMs: number | undefined;
 	let exiting = $state(false);
-	let distanceInMeters = $state(0);
+	let distanceToTarget = $state<number | null>(null);
+	let distanceTravelled = 0;
+	let travelAnchor: TravelSample | undefined;
+	let latestFix: GeolocationPosition | undefined;
+	let lastTravelSampleAt = 0;
 
 	let accumulatedPoints = $state(0);
 
-	let userPos = $state<{ lat: number; lon: number } | null>(null);
+	let userPos = $state<Coordinates | null>(null);
 	let allStations = $state<Station[]>([]);
 	let lastStationId = $state<number | null>(null);
 
@@ -66,6 +75,7 @@ export function createGameplay() {
 	type LocalSave = {
 		base: Checkpoint; elapsedSec: number; distanceInMeters: number; advances: Advance[];
 		request?: SaveRequest; hints: number; compass: boolean; clockOriginMs?: number;
+		travelAnchor?: TravelSample;
 		adventure: { title: string; stations: Station[] };
 	};
 
@@ -80,8 +90,36 @@ export function createGameplay() {
 	let saveConflict = $state(false);
 	let saveError = $state('');
 
-	function calculateDistance(p1: {lat: number, lon: number}, p2: {lat: number, lon: number}) {
+	function calculateDistance(p1: Coordinates, p2: Coordinates) {
 		return L.latLng(p1.lat, p1.lon).distanceTo(L.latLng(p2.lat, p2.lon));
+	}
+
+	function validTravelSample(sample: TravelSample | undefined): sample is TravelSample {
+		return !!sample && Number.isFinite(sample.lat) && Math.abs(sample.lat) <= 90 &&
+			Number.isFinite(sample.lon) && Math.abs(sample.lon) <= 180 &&
+			Number.isFinite(sample.accuracy) && sample.accuracy >= 0 && sample.accuracy <= 20 &&
+			Number.isFinite(sample.timestamp) && sample.timestamp > 0;
+	}
+
+	function sampleTravel(force = false) {
+		if (!latestFix || !base || gameLoading || gameError || locationError || finished) return;
+		const { coords, timestamp } = latestFix;
+		const sample = { lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy, timestamp };
+		if (!validTravelSample(sample)) return;
+		if (!force && timestamp - lastTravelSampleAt < travelSampleIntervalMs) return;
+		lastTravelSampleAt = timestamp;
+
+		if (travelAnchor) {
+			if (timestamp <= travelAnchor.timestamp) return;
+			const segment = calculateDistance(travelAnchor, sample);
+			// Small changes within the GPS uncertainty can come from a stationary player.
+			const noiseThreshold = Math.max(5, (travelAnchor.accuracy + sample.accuracy) / 2);
+			if (segment < noiseThreshold) return;
+			distanceTravelled += segment;
+		}
+
+		travelAnchor = sample;
+		persistProgress();
 	}
 
 	const stationIndex = $derived(allStations.findIndex(station => station.id === lastStationId));
@@ -144,6 +182,7 @@ export function createGameplay() {
 			return;
 		}
 
+		sampleTravel(true);
 		finishing = true;
 		finishError = '';
 		clearInterval(timerInterval);
@@ -208,13 +247,13 @@ export function createGameplay() {
 				Math.sin(userPos.lat * Math.PI / 180) * Math.cos(target.latitude * Math.PI / 180) * Math.cos(dLon);
 			compassRotation = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
 
-			distanceInMeters = calculateDistance(userPos, { lat: target.latitude, lon: target.longitude });
+			distanceToTarget = calculateDistance(userPos, { lat: target.latitude, lon: target.longitude });
 
 
 			if (
 				checkArrival &&
 				!gameLoading &&
-				distanceInMeters < 15 &&
+				distanceToTarget < 15 &&
 				locationAccuracy !== null &&
 				locationAccuracy <= 20 &&
 				!locationError &&
@@ -260,7 +299,14 @@ export function createGameplay() {
 
 	function startTracking() {
 		clearInterval(timerInterval);
-		timerInterval = setInterval(updateClock, 1000);
+		let nextSaveAt = elapsedSec + 60;
+		timerInterval = setInterval(() => {
+			updateClock();
+			if (elapsedSec >= nextSaveAt) {
+				nextSaveAt = elapsedSec + 60;
+				void syncPendingProgress();
+			}
+		}, 1000);
 	}
 
 	function readLocalSave(): LocalSave | undefined {
@@ -290,7 +336,7 @@ export function createGameplay() {
 			base.sessionId !== sessionId) return false;
 		try {
 			const local: LocalSave = {
-				base, elapsedSec, distanceInMeters, advances, clockOriginMs,
+				base, elapsedSec, distanceInMeters: distanceTravelled, advances, clockOriginMs, travelAnchor,
 				request: pendingRequest, hints: activeHintsCount, compass: compassUsedAtCurrentStation,
 				adventure: { title: adventureTitle, stations: allStations }
 			};
@@ -310,7 +356,7 @@ export function createGameplay() {
 			signature: saved.signature,
 			requestId: crypto.randomUUID(),
 			elapsedSec,
-			distanceInMeters: Math.round(distanceInMeters),
+			distanceInMeters: Math.round(distanceTravelled),
 			advances: advances.slice()
 		};
 	}
@@ -329,7 +375,7 @@ export function createGameplay() {
 		if (!base || gameLoading || gameError || finished || saveConflict || !auth.token ||
 			owner !== auth.subject || base.sessionId !== sessionId) return Promise.resolve(false);
 		if (!pendingRequest && advances.length === 0 && elapsedSec === (base.elapsedSec ?? 0) &&
-			Math.round(distanceInMeters) === (base.distanceInMeters ?? 0)) return Promise.resolve(true);
+			Math.round(distanceTravelled) === (base.distanceInMeters ?? 0)) return Promise.resolve(true);
 
 		if (!navigator.onLine) {
 			saveError = persistProgress()
@@ -383,6 +429,7 @@ export function createGameplay() {
 	function checkpointWhenHidden() {
 		if (!finishing && !finished && !exiting) updateClock();
 		if (document.visibilityState === 'hidden') {
+			if (!finishing && !exiting && !pauseRequest) sampleTravel(true);
 			persistProgress();
 			syncPendingProgress();
 		}
@@ -405,6 +452,8 @@ export function createGameplay() {
 
 						locationError = '';
 						locationAccuracy = position.coords.accuracy;
+						latestFix = position;
+						if (!finishing && !exiting && !pauseRequest) sampleTravel();
 
 						updateLocation(
 							position.coords.latitude,
@@ -449,6 +498,7 @@ export function createGameplay() {
 		const token = auth.token;
 		const activeSessionId = sessionId;
 		const requestedAdventureId = adventureId;
+		const fromSavedGame = page.url.searchParams.get('continue') === '1';
 		const subject = auth.subject;
 
 		if (!token || !subject || gameLoadStarted) return;
@@ -471,8 +521,12 @@ export function createGameplay() {
 				};
 
 				const local = readLocalSave();
-				const sessionResponse = await fetch(`${gameApi}/session/${activeSessionId}/resume`, { ...options, method: 'POST' })
+				const resumeUrl = `${gameApi}/session/${activeSessionId}/resume${fromSavedGame ? '?fromCheckpoint=true' : ''}`;
+				const sessionResponse = await fetch(resumeUrl, { ...options, method: 'POST' })
 					.catch(() => undefined);
+				if (fromSavedGame && (!sessionResponse || sessionResponse.status >= 500)) {
+					throw new Error('A mentett időponttól való folytatáshoz szerverkapcsolat szükséges.');
+				}
 				if (!sessionResponse?.ok && (!local || (sessionResponse && sessionResponse.status < 500))) {
 					throw new Error('A mentés betöltése sikertelen.');
 				}
@@ -546,11 +600,19 @@ export function createGameplay() {
 				allStations = stations;
 				lastStationId = savedStation.id;
 
-				elapsedSec = Math.max(saved.elapsedSec ?? 0, saved.clockElapsedSec ?? 0, draft?.elapsedSec ?? 0);
-				clockOriginMs = !sessionResponse?.ok && draft?.clockOriginMs !== undefined
+				const serverElapsed = saved.clockElapsedSec ?? saved.elapsedSec ?? 0;
+				elapsedSec = fromSavedGame ? serverElapsed : Math.max(serverElapsed, draft?.elapsedSec ?? 0);
+				clockOriginMs = !fromSavedGame && !sessionResponse?.ok && draft?.clockOriginMs !== undefined
 					? draft.clockOriginMs : Date.now() - elapsedSec * 1000;
 				updateClock();
-				distanceInMeters = draft?.distanceInMeters ?? saved.distanceInMeters ?? 0;
+				startTracking();
+				if (fromSavedGame && sessionResponse?.ok) {
+					const url = new URL(page.url);
+					url.searchParams.delete('continue');
+					replaceState(url, page.state);
+				}
+				distanceTravelled = Math.max(draft?.distanceInMeters ?? 0, saved.distanceInMeters ?? 0);
+				travelAnchor = validTravelSample(draft?.travelAnchor) ? draft.travelAnchor : undefined;
 
 				activeHintsCount = draft?.hints ?? 0;
 				currentHintViewIndex = 0;
@@ -562,6 +624,7 @@ export function createGameplay() {
 
 				gameError = '';
 				gameLoading = false;
+				sampleTravel();
 				persistProgress();
 				if (draft) syncPendingProgress();
 				if (userPos) updateLocation(userPos.lat, userPos.lon);
@@ -582,6 +645,7 @@ export function createGameplay() {
 	async function pauseForExit() {
 		if (finishing || exiting) return false;
 		if (base && !gameLoading && !gameError && !finished) {
+			if (!pauseRequest) sampleTravel(true);
 			exiting = true;
 			try {
 				await saving;
@@ -592,7 +656,9 @@ export function createGameplay() {
 					pauseRequest = undefined;
 					throw new Error();
 				}
-				clearLocalSave();
+				base = await response.json() as Checkpoint;
+				advances = [];
+				persistProgress();
 				base = undefined;
 				clearInterval(timerInterval);
 			} catch {
@@ -658,7 +724,7 @@ export function createGameplay() {
 		get elapsedLabel() { return elapsedLabel; },
 		get adventureTitle() { return adventureTitle; },
 		get userPos() { return userPos; },
-		get distanceInMeters() { return distanceInMeters; },
+		get distanceToTarget() { return distanceToTarget; },
 		get gameLoading() { return gameLoading; },
 		get locationError() { return locationError; },
 		get hasNextStation() { return hasNextStation; },

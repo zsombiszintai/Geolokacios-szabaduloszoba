@@ -41,8 +41,9 @@ public class GameAPI {
     }
 
     @PostMapping("/session/{sessionId}/resume")
-    public GameSessionDTO resume(@PathVariable Long sessionId) {
-        return checkpoint(gameService.resumeGame(sessionId));
+    public GameSessionDTO resume(@PathVariable Long sessionId,
+                                 @RequestParam(defaultValue = "false") boolean fromCheckpoint) {
+        return checkpoint(gameService.resumeGame(sessionId, fromCheckpoint));
     }
 
     @PostMapping("/pause")

@@ -7,7 +7,7 @@
 
 	const game = createGameplay();
 	const {
-		saveError, saveConflict, gameError, elapsedLabel, adventureTitle, userPos, distanceInMeters,
+		saveError, saveConflict, gameError, elapsedLabel, adventureTitle, userPos, distanceToTarget,
 		gameLoading, locationError, hasNextStation, isFinalStation, isExplanationOpen, finished,
 		isRiddleOpen, currentTarget, clue, isHintModalOpen, currentHintViewIndex, activeHintsCount,
 		compassRotation, totalHintTabs, compassUsedAtCurrentStation, accumulatedPoints,
@@ -35,7 +35,7 @@
 		</p>
 		<p class="flex-[2] text-center font-bold truncate px-2 text-sm italic">{adventureTitle}</p>
 		<span class="flex-1 text-right text-sm font-bold">
-			{#if userPos !== null}{Math.round(distanceInMeters)} m{:else}... m{/if}
+			{#if distanceToTarget !== null}{Math.round(distanceToTarget)} m{:else}... m{/if}
 		</span>
 	</header>
 

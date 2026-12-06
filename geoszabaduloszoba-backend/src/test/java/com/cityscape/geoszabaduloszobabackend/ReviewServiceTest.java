@@ -3,6 +3,7 @@ package com.cityscape.geoszabaduloszobabackend;
 import com.cityscape.geoszabaduloszobabackend.api.mapper.ApiMapper;
 import com.cityscape.geoszabaduloszobabackend.model.domain.AdventureDetails;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
+import com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType;
 import com.cityscape.geoszabaduloszobabackend.model.view.AdventurePageStatistics;
 import com.cityscape.geoszabaduloszobabackend.repository.*;
 import com.cityscape.geoszabaduloszobabackend.service.*;
@@ -11,8 +12,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -93,7 +99,7 @@ class ReviewServiceTest {
         var follower = user("follower");
         var lateFollower = user("late-follower");
         follows.save(FollowEntity.builder().follower(follower).followed(creator)
-                .createdAt(java.time.LocalDateTime.now()).build());
+                .createdAt(LocalDateTime.now()).build());
 
         var adventure = new AdventureEntity();
         adventure.setCreator(creator);
@@ -112,7 +118,7 @@ class ReviewServiceTest {
         assertThat(notifications.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(follower.getId())).isEqualTo(1);
 
         follows.save(FollowEntity.builder().follower(lateFollower).followed(creator)
-                .createdAt(java.time.LocalDateTime.now()).build());
+                .createdAt(LocalDateTime.now()).build());
         adventure.setStatus("DRAFT");
         service.notifyFirstAdventurePublication(adventure);
         adventure.setStatus("PUBLIC");
@@ -126,9 +132,9 @@ class ReviewServiceTest {
     void dismissingPreservesHistoryAndOnlyTheRecipientCanUpdateIt() {
         var recipient = user("recipient");
         var actor = user("actor");
-        var type = com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType.USER_FOLLOWED;
+        var type = NotificationType.USER_FOLLOWED;
         var item = notifications.save(new NotificationEntity(recipient, actor, type, recipient.getId()));
-        var now = java.time.Instant.now();
+        var now = Instant.now();
 
         assertThat(notifications.markRead(actor.getId(), item.getId(), now)).isZero();
         assertThat(notifications.dismiss(actor.getId(), item.getId(), now)).isZero();
@@ -140,7 +146,7 @@ class ReviewServiceTest {
         var second = notifications.save(new NotificationEntity(recipient, actor, type, item.getId() + 100));
         assertThat(notifications.markRead(recipient.getId(), second.getId(), now)).isEqualTo(1);
         assertThat(notifications.markRead(recipient.getId(), second.getId(), now)).isZero();
-        var page = org.springframework.data.domain.PageRequest.of(0, 20);
+        var page = PageRequest.of(0, 20);
         assertThat(notifications.findByRecipient_IdAndDismissedAtIsNullAndIdLessThanOrderByIdDesc(
                 recipient.getId(), Long.MAX_VALUE, page).getContent()).extracting(NotificationEntity::getId)
                 .containsExactly(second.getId());

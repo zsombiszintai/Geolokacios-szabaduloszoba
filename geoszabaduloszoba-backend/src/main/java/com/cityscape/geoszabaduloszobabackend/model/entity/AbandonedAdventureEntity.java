@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "abandoned_adventure")
@@ -29,6 +30,9 @@ public class AbandonedAdventureEntity {
     private Integer elapsedSec = 0;
 
     private Integer points;
+
+    private Long saveVersion;
+    private UUID lastSaveRequestId;
 
     private boolean isCompleted = false;
 }

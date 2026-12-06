@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -243,7 +244,7 @@ public class AdventureService{
         existing.setTitle(updatedAdventure.getTitle());
         existing.setDescription(updatedAdventure.getDescription());
         existing.setDifficulty(updatedAdventure.getDifficulty());
-        existing.setContentUpdatedAt(java.time.Instant.now());
+        existing.setContentUpdatedAt(Instant.now());
         if ("PUBLIC".equals(existing.getStatus())) {
             existing.setPreviouslyPublished(true);
         }

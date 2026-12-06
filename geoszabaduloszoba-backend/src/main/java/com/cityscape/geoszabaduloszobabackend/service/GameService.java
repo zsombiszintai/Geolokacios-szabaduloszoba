@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -28,6 +31,18 @@ public class GameService {
     private final UserRepository userRepository;
     private final AdventureRepository adventureRepository;
     private final GameServiceMapper gameServiceMapper;
+    private final GameSaveSigner gameSaveSigner;
+
+    public long version(AbandonedAdventureEntity session) {
+        return session.getSaveVersion() == null ? 0 : session.getSaveVersion();
+    }
+
+    public String sign(AbandonedAdventureEntity session) {
+        return gameSaveSigner.sign(String.format("game-save-v1|%s|%s|%s|%s|%s|%s|%s|%s|%s",
+                session.getId(), session.getUser().getId(), session.getAdventure().getId(),
+                version(session), session.getLastStationId(), session.getElapsedSec(),
+                session.getDistanceTravelled(), session.getPoints(), session.isCompleted()));
+    }
 
     @Transactional(readOnly = true)
     public AbandonedAdventureEntity getSession(Long sessionId) {
@@ -40,18 +55,16 @@ public class GameService {
         return session;
     }
 
-    public void updateActiveGame(GameUpdate dto) {
-        String keycloakSub = userService.getCurrentUserId();
-        var existing = getLockedSession(dto.sessionId(), keycloakSub);
-
+    public AbandonedAdventureEntity updateActiveGame(GameUpdate dto) {
+        var existing = getLockedSession(dto.sessionId(), userService.getCurrentUserId());
         if (existing.isCompleted()) {
-            return;
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A játékmenet már befejeződött.");
         }
-
-        validateStation(existing, dto.lastStationId());
-
-        gameServiceMapper.mergeUpdate(existing, dto);
-        abandonedRepository.save(existing);
+        if (dto.requestId() != null && dto.requestId().equals(existing.getLastSaveRequestId())) {
+            return existing;
+        }
+        applyProgress(existing, dto);
+        return abandonedRepository.save(existing);
     }
 
     public void finishGame(GameUpdate dto) {
@@ -62,7 +75,7 @@ public class GameService {
             return;
         }
 
-        var station = validateStation(existing, dto.lastStationId());
+        var station = applyProgress(existing, dto);
 
         if (!station.isLastStation()) {
             throw new ResponseStatusException(
@@ -70,8 +83,6 @@ public class GameService {
                     "A kaland csak az utolsó állomásnál fejezhető be."
             );
         }
-
-        gameServiceMapper.mergeUpdate(existing, dto);
 
         int earnedPoints = existing.getPoints() == null
                 ? 0
@@ -95,6 +106,46 @@ public class GameService {
 
         existing.setCompleted(true);
         abandonedRepository.save(existing);
+    }
+
+    private StationEntity applyProgress(AbandonedAdventureEntity session, GameUpdate update) {
+        if (update.version() == null || update.signature() == null || update.requestId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hiányos mentési adatok.");
+        }
+        if (update.version() != version(session) || !MessageDigest.isEqual(
+                sign(session).getBytes(StandardCharsets.UTF_8),
+                update.signature().getBytes(StandardCharsets.UTF_8))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A mentés alapjául szolgáló verzió megváltozott.");
+        }
+
+        int savedElapsed = session.getElapsedSec() == null ? 0 : session.getElapsedSec();
+        long maxElapsed = Math.max(savedElapsed, Duration.between(session.getStartedAt(), LocalDateTime.now()).getSeconds() + 5);
+        if (update.elapsedSec() == null || update.elapsedSec() < savedElapsed || update.elapsedSec() > maxElapsed
+                || update.distanceInMeters() == null || !Double.isFinite(update.distanceInMeters())
+                || update.distanceInMeters() < 0 || update.advances() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Érvénytelen játékállapot.");
+        }
+
+        var station = validateStation(session, session.getLastStationId());
+        int points = session.getPoints() == null ? 0 : session.getPoints();
+        for (var advance : update.advances()) {
+            if (advance == null || !station.getId().equals(advance.stationId()) || station.isLastStation()
+                    || advance.hintsUsed() < 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Érvénytelen állomáslépés.");
+            }
+            points += advance.compassUsed() ? 0 : Math.max(1, 4 - advance.hintsUsed());
+            station = stationRepository.findByAdventureIdAndSeqNumber(
+                    session.getAdventure().getId(), station.getSeqNumber() + 1
+            ).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "A következő állomás hiányzik."));
+        }
+
+        session.setLastStationId(station.getId());
+        session.setPoints(points);
+        session.setElapsedSec(update.elapsedSec());
+        session.setDistanceTravelled(update.distanceInMeters());
+        session.setSaveVersion(version(session) + 1);
+        session.setLastSaveRequestId(update.requestId());
+        return station;
     }
 
     private AbandonedAdventureEntity getLockedSession(
@@ -186,22 +237,11 @@ public class GameService {
                 @Mapping(target = "distanceTravelled", constant = "0.0"),
                 @Mapping(target = "elapsedSec", constant = "0"),
                 @Mapping(target = "points", constant = "0"),
+                @Mapping(target = "saveVersion", ignore = true),
+                @Mapping(target = "lastSaveRequestId", ignore = true),
                 @Mapping(target = "completed", constant = "false")
         })
         AbandonedAdventureEntity buildAbandoned(UserEntity user, AdventureEntity adventure, Long firstStationId);
-
-        @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
-                nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS)
-        @Mappings({
-                @Mapping(target = "id", ignore = true),
-                @Mapping(target = "user", ignore = true),
-                @Mapping(target = "adventure", ignore = true),
-                @Mapping(target = "startedAt", ignore = true),
-                @Mapping(target = "distanceTravelled", source = "distanceInMeters"),
-                @Mapping(target = "points", source = "points"),
-                @Mapping(target = "completed", ignore = true)
-        })
-        void mergeUpdate(@MappingTarget AbandonedAdventureEntity target, GameUpdate src);
 
         @Mappings({
                 @Mapping(target = "id", ignore = true),

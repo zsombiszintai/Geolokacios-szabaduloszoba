@@ -1,10 +1,16 @@
 package com.cityscape.geoszabaduloszobabackend.model.domain;
 
+import java.util.List;
+import java.util.UUID;
+
 public record GameUpdate(
         Long sessionId,
-        Long lastStationId,
-        String title,
+        Long version,
+        String signature,
+        UUID requestId,
         Integer elapsedSec,
         Double distanceInMeters,
-        Integer points
-) {}
+        List<StationAdvance> advances
+) {
+    public record StationAdvance(Long stationId, int hintsUsed, boolean compassUsed) {}
+}

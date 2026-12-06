@@ -38,6 +38,7 @@ export const auth = {
     get loading() { return loading; },
     get error() { return error; },
 		get token(): string | undefined { return keycloak.token; },
+		get subject(): string | undefined { return keycloak.tokenParsed?.sub; },
 		get username() { return keycloak.tokenParsed?.preferred_username as string | undefined; },
     get fullName() { return keycloak.tokenParsed?.name as string | undefined; },
     init,

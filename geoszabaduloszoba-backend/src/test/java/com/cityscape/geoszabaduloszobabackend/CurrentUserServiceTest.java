@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
 import java.util.Optional;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -36,7 +37,7 @@ class CurrentUserServiceTest {
         var service = new UserService(users, keycloak);
         var jwt = Jwt.withTokenValue("token").header("alg", "none").subject("subject")
                 .claim("preferred_username", "username").build();
-        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, java.util.List.of()));
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt, List.of()));
         assertThat(service.getCurrentUserId()).isEqualTo("subject");
         assertThat(service.getCurrentUsername()).isEqualTo("username");
         verifyNoInteractions(users, keycloak);

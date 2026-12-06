@@ -53,13 +53,14 @@ public class ApiMapper {
     }
 
     public GameUpdate toGameUpdate(ActiveGameDTO source) {
-        return new GameUpdate(source.sessionId(), source.lastStationId(), source.title(),
-                source.elapsedSec(), source.distanceInMeters(), source.points());
+        return new GameUpdate(source.sessionId(), source.version(), source.signature(), source.requestId(),
+                source.elapsedSec(), source.distanceInMeters(), source.advances());
     }
 
-    public GameSessionDTO toDto(AbandonedAdventureEntity session) {
+    public GameSessionDTO toDto(AbandonedAdventureEntity session, long version, String signature) {
         return new GameSessionDTO(session.getId(), session.getAdventure().getId(), session.getLastStationId(),
-                session.getElapsedSec(), session.getDistanceTravelled(), session.getPoints(), session.isCompleted());
+                session.getElapsedSec(), session.getDistanceTravelled(), session.getPoints(), session.isCompleted(),
+                version, signature, session.getLastSaveRequestId());
     }
 
     public AbandonedAdventureDTO toDto(AbandonedAdventure source) {

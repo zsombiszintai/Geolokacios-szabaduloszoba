@@ -1,9 +1,11 @@
 package com.cityscape.geoszabaduloszobabackend.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.cityscape.geoszabaduloszobabackend.model.enums.Difficulty;
 import jakarta.persistence.*;
 import lombok.*;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -33,10 +35,10 @@ public class AdventureEntity {
     @Column(length = 20, nullable = false)
     private String status = "PENDING";
 
-    @com.fasterxml.jackson.annotation.JsonIgnore
+    @JsonIgnore
     private Boolean previouslyPublished;
 
-    @com.fasterxml.jackson.annotation.JsonIgnore
+    @JsonIgnore
     private Instant contentUpdatedAt;
 
     @Column(nullable = false, updatable = false)

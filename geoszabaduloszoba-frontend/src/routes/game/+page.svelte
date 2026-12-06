@@ -50,7 +50,30 @@
 	let gameLoadStarted = false;
 	const gameController = new AbortController();
 
-	let progressSaveQueue: Promise<boolean> = Promise.resolve(true);
+	type Advance = { stationId: number; hintsUsed: number; compassUsed: boolean };
+	type Checkpoint = {
+		sessionId: number; adventureId: number; lastStationId: number; elapsedSec: number | null;
+		distanceInMeters: number | null; points: number | null; completed: boolean;
+		version: number; signature: string; lastRequestId: string | null;
+	};
+	type SaveRequest = {
+		sessionId: number; version: number; signature: string; requestId: string;
+		elapsedSec: number; distanceInMeters: number; advances: Advance[];
+	};
+	type LocalSave = {
+		base: Checkpoint; elapsedSec: number; distanceInMeters: number; advances: Advance[];
+		request?: SaveRequest; hints: number; compass: boolean;
+		adventure: { title: string; stations: any[] };
+	};
+
+	const gameApi = 'https://api.zsomborszintai.com/api/game';
+	let owner: string | undefined;
+	let storageKey = '';
+	let base: Checkpoint | undefined;
+	let advances: Advance[] = [];
+	let pendingRequest: SaveRequest | undefined;
+	let saving: Promise<boolean> | undefined;
+	let saveConflict = $state(false);
 	let saveError = $state('');
 
 	function calculateDistance(p1: {lat: number, lon: number}, p2: {lat: number, lon: number}) {
@@ -80,16 +103,18 @@
 		if (activeHintsCount < totalHints) {
 			activeHintsCount++;
 			currentHintViewIndex = activeHintsCount - 1;
+			persistProgress();
 		}
 	}
 
 	function useCompass() {
 		compassUsedAtCurrentStation = true;
 		currentHintViewIndex = (currentTarget()?.content?.hints?.length || 0);
+		persistProgress();
 	}
 
-	async function nextStation() {
-		if (!isExplanationOpen || isFinalStation) return;
+	function nextStation() {
+		if (!isExplanationOpen || isFinalStation || lastStationId === null) return;
 
 		const currentIndex = allStations.findIndex(
 			station => station.id === lastStationId
@@ -97,6 +122,11 @@
 
 		if (currentIndex < 0) return;
 
+		advances.push({
+			stationId: lastStationId,
+			hintsUsed: activeHintsCount,
+			compassUsed: compassUsedAtCurrentStation
+		});
 		accumulatedPoints += currentStationPoints();
 		isExplanationOpen = false;
 		lastStationId = allStations[currentIndex + 1].id;
@@ -105,7 +135,8 @@
 		compassUsedAtCurrentStation = false;
 		isRiddleOpen = !isFinalStation;
 		if (userPos) updateLocation(userPos.lat, userPos.lon, false);
-		await syncGameProgress();
+		persistProgress();
+		void syncPendingProgress();
 		if (userPos && isFinalStation) updateLocation(userPos.lat, userPos.lon);
 	}
 
@@ -120,32 +151,23 @@
 		finishError = '';
 		clearInterval(timerInterval);
 
-		await progressSaveQueue;
-
+		persistProgress();
 		try {
-			const res = await fetch(
-				'https://api.zsomborszintai.com/api/game/finish',
-				{
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						Authorization: `Bearer ${auth.token}`
-					},
-					body: JSON.stringify({
-						sessionId,
-						lastStationId,
-						elapsedSec,
-						distanceInMeters: Math.round(distanceInMeters),
-						points: accumulatedPoints
-					})
-				}
-			);
+			await saving;
+			if (pendingRequest && !(await syncGameProgress())) {
+				throw new Error('Az állás szinkronizálása függőben van. Próbáld újra, ha van kapcsolat.');
+			}
+			if (!base || saveConflict || auth.subject !== owner) {
+				throw new Error('A befejezéshez előbb töltsd be újra a mentést.');
+			}
+			const res = await sendProgress('finish', createSaveRequest(base));
 
 			if (!res.ok) {
 				throw new Error(`A befejezés mentése sikertelen (HTTP ${res.status}).`);
 			}
 
 			finished = true;
+			clearLocalSave();
 		} catch (error) {
 			finishError = error instanceof Error
 				? error.message
@@ -154,6 +176,7 @@
 			return;
 		} finally {
 			finishing = false;
+			if (!finished) startTracking();
 		}
 
 		await goto('/dashboard');
@@ -241,63 +264,132 @@
 
 			elapsedSec++;
 
-			if (elapsedSec % 10 === 0) {
-				void syncGameProgress();
-			}
+			if (elapsedSec % 10 === 0) persistProgress();
+			if (elapsedSec % 60 === 0) void syncGameProgress();
 		}, 1000);
 	}
 
+	function readLocalSave(): LocalSave | undefined {
+		try {
+			const json = localStorage.getItem(storageKey);
+			if (!json) return;
+			const local: LocalSave = JSON.parse(json);
+			if (local.base?.sessionId === sessionId && Number.isSafeInteger(local.base.version) &&
+				typeof local.base.signature === 'string' && Array.isArray(local.advances) &&
+				Array.isArray(local.adventure?.stations) && Number.isSafeInteger(local.elapsedSec) &&
+				Number.isFinite(local.distanceInMeters)) return local;
+		} catch {
+			// Storage may be unavailable or contain an unreadable draft.
+		}
+	}
+
+	function clearLocalSave() {
+		try {
+			localStorage.removeItem(storageKey);
+		} catch {
+			// The server has already confirmed completion.
+		}
+	}
+
+	function persistProgress(): boolean {
+		if (!base || gameLoading || gameError || finished || owner !== auth.subject ||
+			base.sessionId !== sessionId) return false;
+		try {
+			const local: LocalSave = {
+				base, elapsedSec, distanceInMeters, advances,
+				request: pendingRequest, hints: activeHintsCount, compass: compassUsedAtCurrentStation,
+				adventure: { title: adventureTitle, stations: allStations }
+			};
+			localStorage.setItem(storageKey, JSON.stringify(local));
+			return true;
+		} catch {
+			saveError = 'A böngésző nem tudta helyben menteni az állást.';
+			return false;
+		}
+	}
+
+	function createSaveRequest(saved: Checkpoint): SaveRequest {
+		return {
+			sessionId: saved.sessionId,
+			version: saved.version,
+			signature: saved.signature,
+			requestId: crypto.randomUUID(),
+			elapsedSec,
+			distanceInMeters: Math.round(distanceInMeters),
+			advances: advances.slice()
+		};
+	}
+
+	function sendProgress(action: 'update' | 'finish', request: SaveRequest) {
+		return fetch(`${gameApi}/${action}`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+			body: JSON.stringify(request),
+			signal: AbortSignal.timeout(10000)
+		});
+	}
+
 	function syncGameProgress(): Promise<boolean> {
-		if (
-			gameLoading ||
-			gameError ||
-			finishing ||
-			finished ||
-			!sessionId ||
-			!lastStationId ||
-			!auth.token
-		) {
+		if (saving) return saving;
+		if (!base || gameLoading || gameError || finished || saveConflict || !auth.token ||
+			owner !== auth.subject || base.sessionId !== sessionId) return Promise.resolve(false);
+		if (!pendingRequest && advances.length === 0 && elapsedSec === (base.elapsedSec ?? 0) &&
+			Math.round(distanceInMeters) === (base.distanceInMeters ?? 0)) return Promise.resolve(true);
+
+		if (!navigator.onLine) {
+			saveError = persistProgress()
+				? 'Az állás ezen az eszközön mentve van. A szerveres mentés függőben van.'
+				: 'Az állás mentése sikertelen. Ellenőrizd a kapcsolatot!';
 			return Promise.resolve(false);
 		}
 
-		const token = auth.token;
-
-		const payload = {
-			sessionId,
-			lastStationId,
-			elapsedSec,
-			distanceInMeters: Math.round(distanceInMeters),
-			points: accumulatedPoints
-		};
-
-		progressSaveQueue = progressSaveQueue.then(async () => {
+		const request = pendingRequest ?? createSaveRequest(base);
+		pendingRequest = request;
+		persistProgress();
+		saving = (async () => {
 			try {
-				const response = await fetch(
-					'https://api.zsomborszintai.com/api/game/update',
-					{
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json',
-							Authorization: `Bearer ${token}`
-						},
-						body: JSON.stringify(payload)
-					}
-				);
-
-				if (!response.ok) {
-					throw new Error(`Mentési hiba: HTTP ${response.status}`);
+				const response = await sendProgress('update', request);
+				if (response.status === 409) {
+					saveConflict = true;
+					saveError = 'A szerveres mentés verziója megváltozott. A szinkronhoz nyisd meg újra a játékot.';
+					return false;
 				}
+				if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
+				base = await response.json() as Checkpoint;
+				advances.splice(0, request.advances.length);
+				pendingRequest = undefined;
 				saveError = '';
+				if (!disposed) persistProgress();
 				return true;
-			} catch (error) {
-				console.error('Mentési hiba:', error);
-				saveError = 'A mentés sikertelen. Ellenőrizd a kapcsolatot!';
+			} catch {
+				saveError = !disposed && persistProgress()
+					? 'Az állás ezen az eszközön mentve van. A szerveres mentés függőben van.'
+					: 'Az állás mentése sikertelen. Ellenőrizd a kapcsolatot!';
 				return false;
 			}
-		});
+		})().finally(() => { saving = undefined; });
+		return saving;
+	}
 
-		return progressSaveQueue;
+	async function syncPendingProgress() {
+		if (finishing || disposed) return;
+		const retrying = Boolean(pendingRequest);
+		if (await syncGameProgress() && retrying && !finishing && !disposed) {
+			await syncGameProgress();
+		}
+	}
+
+	function discardLocalSave() {
+		clearLocalSave();
+		window.location.reload();
+	}
+
+	function checkpointWhenHidden() {
+		if (document.visibilityState === 'hidden') {
+			persistProgress();
+			syncPendingProgress();
+		}
 	}
 
 	onMount(() => {
@@ -349,14 +441,21 @@
 
 		void initializeLocation();
 		startTracking();
+		window.addEventListener('online', syncPendingProgress);
+		document.addEventListener('visibilitychange', checkpointWhenHidden);
+		return () => {
+			window.removeEventListener('online', syncPendingProgress);
+			document.removeEventListener('visibilitychange', checkpointWhenHidden);
+		};
 	});
 
 	$effect(() => {
 		const token = auth.token;
 		const activeSessionId = sessionId;
 		const requestedAdventureId = adventureId;
+		const subject = auth.subject;
 
-		if (!token || gameLoadStarted) return;
+		if (!token || !subject || gameLoadStarted) return;
 
 		if (!Number.isSafeInteger(activeSessionId) || activeSessionId <= 0) {
 			gameError = 'Hiányzó vagy hibás mentésazonosító.';
@@ -365,29 +464,28 @@
 		}
 
 		gameLoadStarted = true;
+		owner = subject;
+		storageKey = `game-save:${subject}:${activeSessionId}`;
 
 		async function loadGame() {
 			try {
 				const options = {
 					headers: { Authorization: `Bearer ${token}` },
-					signal: gameController.signal
+					signal: AbortSignal.any([gameController.signal, AbortSignal.timeout(10000)])
 				};
 
-				const sessionResponse = await fetch(
-					`https://api.zsomborszintai.com/api/game/session/${activeSessionId}`,
-					options
-				);
-
-				if (!sessionResponse.ok) {
-					throw new Error(
-						`A mentés betöltése sikertelen (HTTP ${sessionResponse.status}).`
-					);
+				const local = readLocalSave();
+				const sessionResponse = await fetch(`${gameApi}/session/${activeSessionId}`, options)
+					.catch(() => undefined);
+				if (!sessionResponse?.ok && (!local || (sessionResponse && sessionResponse.status < 500))) {
+					throw new Error('A mentés betöltése sikertelen.');
 				}
 
-				const saved = await sessionResponse.json();
+				const saved: Checkpoint = sessionResponse?.ok ? await sessionResponse.json() : local!.base;
 				if (disposed) return;
 
 				if (saved.completed) {
+					clearLocalSave();
 					throw new Error('Ezt a játékmenetet már befejezted.');
 				}
 
@@ -398,18 +496,14 @@
 					throw new Error('A mentés nem ehhez a kalandhoz tartozik.');
 				}
 
-				const response = await fetch(
-					`https://api.zsomborszintai.com/api/adventures/${saved.adventureId}`,
-					options
-				);
-
-				if (!response.ok) {
-					throw new Error(
-						`A kaland betöltése sikertelen (HTTP ${response.status}).`
-					);
+				const response = sessionResponse?.ok ? await fetch(
+					`https://api.zsomborszintai.com/api/adventures/${saved.adventureId}`, options
+				).catch(() => undefined) : undefined;
+				const cachedAdventure = local?.base.adventureId === saved.adventureId ? local.adventure : undefined;
+				if (!response?.ok && (!cachedAdventure || (response && response.status < 500))) {
+					throw new Error('A kaland betöltése sikertelen.');
 				}
-
-				const data = await response.json();
+				const data = response?.ok ? await response.json() : cachedAdventure;
 				if (disposed) return;
 
 				if (!Array.isArray(data.stations)) {
@@ -420,9 +514,31 @@
 					.filter((station: any) => station.seqNumber > 0)
 					.sort((a: any, b: any) => a.seqNumber - b.seqNumber);
 
-				const savedStation = stations.find(
-					(station: any) => station.id === saved.lastStationId
-				);
+				base = saved;
+				const acknowledged = local?.request && local.request.requestId === saved.lastRequestId;
+				const draft = local && (local.base.version === saved.version || acknowledged) ? local : undefined;
+				if (draft) {
+					advances = acknowledged ? draft.advances.slice(draft.request!.advances.length) : draft.advances;
+					if (!acknowledged && draft.request && draft.request.version === saved.version) {
+						pendingRequest = { ...draft.request, signature: saved.signature };
+					}
+				} else if (local && (local.advances.length || local.request ||
+					local.elapsedSec > (local.base.elapsedSec ?? 0))) {
+					saveConflict = true;
+					throw new Error('A szerveren újabb mentés van. A függő helyi állás megmaradt ezen az eszközön.');
+				}
+
+				let stationIndex = stations.findIndex((station: any) => station.id === saved.lastStationId);
+				accumulatedPoints = saved.points ?? 0;
+				for (const advance of advances) {
+					if (stations[stationIndex]?.id !== advance.stationId || !stations[stationIndex + 1]) {
+						throw new Error('A helyi mentés állomássorrendje érvénytelen.');
+					}
+					accumulatedPoints += advance.compassUsed ? 0 : Math.max(1, 4 - advance.hintsUsed);
+					stationIndex++;
+				}
+
+				const savedStation = stations[stationIndex];
 
 				if (!savedStation) {
 					throw new Error(
@@ -434,13 +550,12 @@
 				allStations = stations;
 				lastStationId = savedStation.id;
 
-				elapsedSec = saved.elapsedSec ?? 0;
-				accumulatedPoints = saved.points ?? 0;
-				distanceInMeters = saved.distanceInMeters ?? 0;
+				elapsedSec = Math.max(saved.elapsedSec ?? 0, draft?.elapsedSec ?? 0);
+				distanceInMeters = draft?.distanceInMeters ?? saved.distanceInMeters ?? 0;
 
-				activeHintsCount = 0;
+				activeHintsCount = draft?.hints ?? 0;
 				currentHintViewIndex = 0;
-				compassUsedAtCurrentStation = false;
+				compassUsedAtCurrentStation = draft?.compass ?? false;
 
 				isExplanationOpen = false;
 				isHintModalOpen = false;
@@ -448,6 +563,8 @@
 
 				gameError = '';
 				gameLoading = false;
+				persistProgress();
+				if (draft) syncPendingProgress();
 				if (userPos) updateLocation(userPos.lat, userPos.lon);
 			} catch (error) {
 				if (disposed) return;
@@ -467,8 +584,9 @@
 		if (finishing) return;
 
 		if (!gameLoading && !gameError && !finished) {
-			const saved = await syncGameProgress();
-			if (!saved) return;
+			const savedLocally = persistProgress();
+			const sync = syncGameProgress();
+			if (!savedLocally && !(await sync)) return;
 		}
 
 		if (!adventureId) {
@@ -486,6 +604,7 @@
 	}
 
 	onDestroy(() => {
+		persistProgress();
 		disposed = true;
 		gameController.abort();
 
@@ -512,6 +631,9 @@
 			class="relative z-[900] bg-red-50 px-4 py-2 text-sm font-bold text-red-700"
 		>
 			{saveError}
+			{#if saveConflict && !gameError}
+				<button class="underline" onclick={() => window.location.reload()}>Újrabetöltés</button>
+			{/if}
 		</p>
 	{/if}
 
@@ -552,7 +674,14 @@
 					)}
 				</p>
 
-				{#if locationError || gameError}
+				{#if saveConflict && gameError}
+					<button
+						onclick={discardLocalSave}
+						class="bg-[#775D4D] text-white px-6 py-3 rounded-xl font-bold"
+					>
+						Helyi állás elvetése és szerveres mentés betöltése
+					</button>
+				{:else if locationError || gameError}
 					<button
 						onclick={() => window.location.reload()}
 						class="bg-[#775D4D] text-white px-6 py-3 rounded-xl font-bold"

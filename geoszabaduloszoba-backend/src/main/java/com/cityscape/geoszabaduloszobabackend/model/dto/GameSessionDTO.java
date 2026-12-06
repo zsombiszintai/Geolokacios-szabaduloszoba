@@ -1,5 +1,7 @@
 package com.cityscape.geoszabaduloszobabackend.model.dto;
 
+import java.util.UUID;
+
 public record GameSessionDTO(
         Long sessionId,
         Long adventureId,
@@ -7,5 +9,8 @@ public record GameSessionDTO(
         Integer elapsedSec,
         Double distanceInMeters,
         Integer points,
-        boolean completed
+        boolean completed,
+        long version,
+        String signature,
+        UUID lastRequestId
 ) {}

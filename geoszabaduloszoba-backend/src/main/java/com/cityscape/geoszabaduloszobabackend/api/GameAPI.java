@@ -15,9 +15,10 @@ public class GameAPI {
     private final ApiMapper apiMapper;
 
     @PostMapping("/update")
-    public void updateStatus(
+    public GameSessionDTO updateStatus(
             @RequestBody ActiveGameDTO dto) {
-        gameService.updateActiveGame(apiMapper.toGameUpdate(dto));
+        var session = gameService.updateActiveGame(apiMapper.toGameUpdate(dto));
+        return apiMapper.toDto(session, gameService.version(session), gameService.sign(session));
     }
 
     @PostMapping("/finish")
@@ -34,6 +35,7 @@ public class GameAPI {
     @GetMapping("/session/{sessionId}")
     public GameSessionDTO getSession(
             @PathVariable("sessionId") Long sessionId) {
-        return apiMapper.toDto(gameService.getSession(sessionId));
+        var session = gameService.getSession(sessionId);
+        return apiMapper.toDto(session, gameService.version(session), gameService.sign(session));
     }
 }

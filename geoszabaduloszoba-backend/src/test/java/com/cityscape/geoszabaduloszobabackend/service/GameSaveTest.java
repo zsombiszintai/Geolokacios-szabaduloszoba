@@ -49,7 +49,7 @@ class GameSaveTest {
         when(stations.findByAdventureIdAndSeqNumber(3L, 2)).thenReturn(Optional.of(last));
         games = new GameService(users, sessions, mock(CompletedAdventureRepository.class),
                 stations, mock(UserRepository.class), mock(AdventureRepository.class),
-                mock(GameService.GameServiceMapper.class), new GameSaveSigner(""));
+                new GameSaveSigner(""));
     }
 
     @Test

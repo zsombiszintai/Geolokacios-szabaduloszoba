@@ -1,6 +1,5 @@
 package com.cityscape.geoszabaduloszobabackend.api;
 
-import com.cityscape.geoszabaduloszobabackend.api.mapper.AdventureMapper;
 import com.cityscape.geoszabaduloszobabackend.model.dto.AdventureCreateDTO;
 import com.cityscape.geoszabaduloszobabackend.model.dto.AdventureCreatedDTO;
 import com.cityscape.geoszabaduloszobabackend.model.entity.AdventureEntity;
@@ -20,12 +19,11 @@ public class CreateAdventureAPI {
     private final ApiMapper apiMapper;
 
     private final AdventureService adventureService;
-    private final AdventureMapper adventureMapper;
 
     @PostMapping
     public Long create(@RequestBody AdventureCreateDTO dto) {
 
-        AdventureEntity adventure = adventureMapper.toEntity(dto);
+        AdventureEntity adventure = apiMapper.toEntity(dto);
 
         if (dto.getStatus() != null) {
             adventure.setStatus(dto.getStatus());
@@ -33,7 +31,7 @@ public class CreateAdventureAPI {
             adventure.setStatus("DRAFT");
         }
 
-        List<StationEntity> stations = adventureMapper.toStationEntities(dto.getStations());
+        List<StationEntity> stations = apiMapper.toStationEntities(dto.getStations());
         return adventureService.createAdventureWithStations(adventure, stations).getId();
     }
 
@@ -54,13 +52,13 @@ public class CreateAdventureAPI {
 
     @PutMapping("/{id}")
     public void update(@PathVariable Long id, @RequestBody AdventureCreateDTO dto) {
-        AdventureEntity updatedAdventure = adventureMapper.toEntity(dto);
+        AdventureEntity updatedAdventure = apiMapper.toEntity(dto);
 
         if (dto.getStatus() != null) {
             updatedAdventure.setStatus(dto.getStatus());
         }
 
-        List<StationEntity> stations = adventureMapper.toStationEntities(dto.getStations());
+        List<StationEntity> stations = apiMapper.toStationEntities(dto.getStations());
         adventureService.updateAdventureWithStations(id, updatedAdventure, stations);
     }
 }

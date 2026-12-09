@@ -37,7 +37,7 @@ public class ReviewService {
         boolean firstRating = review.getRating() != null
                 && previous.stream().noneMatch(entry -> entry.getRating() != null);
         var saved = previous.isEmpty() ? new ReviewEntity() : previous.get(0);
-        // Repair older duplicates belonging to this active account only.
+
         if (previous.size() > 1) reviewRepository.deleteAll(previous.subList(1, previous.size()));
         saved.setUser(user);
         saved.setAdventure(adventure);

@@ -1,12 +1,10 @@
 package com.cityscape.geoszabaduloszobabackend.service;
 
-import com.cityscape.geoszabaduloszobabackend.mapper.AbstractMapper;
 import com.cityscape.geoszabaduloszobabackend.model.domain.GameUpdate;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
 import com.cityscape.geoszabaduloszobabackend.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.mapstruct.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +13,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -30,7 +27,6 @@ public class GameService {
     private final StationRepository stationRepository;
     private final UserRepository userRepository;
     private final AdventureRepository adventureRepository;
-    private final GameServiceMapper gameServiceMapper;
     private final GameSaveSigner gameSaveSigner;
 
     public long version(AbandonedAdventureEntity session) {
@@ -124,7 +120,7 @@ public class GameService {
         }
 
         completedRepository.save(
-                gameServiceMapper.toCompleted(existing)
+                toCompleted(existing)
         );
 
         userRepository.addPoints(
@@ -247,36 +243,26 @@ public class GameService {
         var firstStation = stationRepository.findByAdventureIdAndSeqNumber(adventureId, 1)
                 .orElseThrow(() -> new RuntimeException("Nincsenek állomások"));
 
-        var abandoned = gameServiceMapper.buildAbandoned(user, adventure, firstStation.getId());
+        AbandonedAdventureEntity abandoned = buildAbandoned(user, adventure, firstStation.getId());
         return abandonedRepository.save(abandoned).getId();
     }
 
-    @Mapper(config = AbstractMapper.class, imports = {LocalDateTime.class, LocalDate.class})
-    public interface GameServiceMapper {
+    private AbandonedAdventureEntity buildAbandoned(UserEntity user, AdventureEntity adventure, Long firstStationId) {
+        AbandonedAdventureEntity session = new AbandonedAdventureEntity();
+        session.setUser(user);
+        session.setAdventure(adventure);
+        session.setLastStationId(firstStationId);
+        session.setPoints(0);
+        return session;
+    }
 
-        @Mappings({
-                @Mapping(target = "id", ignore = true),
-                @Mapping(target = "user", source = "user"),
-                @Mapping(target = "adventure", source = "adventure"),
-                @Mapping(target = "lastStationId", source = "firstStationId"),
-                @Mapping(target = "startedAt", expression = "java(LocalDateTime.now())"),
-                @Mapping(target = "clockStartedAt", ignore = true),
-                @Mapping(target = "clockPaused", ignore = true),
-                @Mapping(target = "distanceTravelled", constant = "0.0"),
-                @Mapping(target = "elapsedSec", constant = "0"),
-                @Mapping(target = "points", constant = "0"),
-                @Mapping(target = "saveVersion", ignore = true),
-                @Mapping(target = "lastSaveRequestId", ignore = true),
-                @Mapping(target = "completed", constant = "false")
-        })
-        AbandonedAdventureEntity buildAbandoned(UserEntity user, AdventureEntity adventure, Long firstStationId);
-
-        @Mappings({
-                @Mapping(target = "id", ignore = true),
-                @Mapping(target = "durationSec", source = "elapsedSec"),
-                @Mapping(target = "points", source = "points"),
-                @Mapping(target = "completedAt", expression = "java(LocalDate.now())")
-        })
-        CompletedAdventureEntity toCompleted(AbandonedAdventureEntity abandoned);
+    private CompletedAdventureEntity toCompleted(AbandonedAdventureEntity session) {
+        CompletedAdventureEntity completed = new CompletedAdventureEntity();
+        completed.setUser(session.getUser());
+        completed.setAdventure(session.getAdventure());
+        completed.setDistanceTravelled(session.getDistanceTravelled());
+        completed.setDurationSec(session.getElapsedSec());
+        completed.setPoints(session.getPoints());
+        return completed;
     }
 }

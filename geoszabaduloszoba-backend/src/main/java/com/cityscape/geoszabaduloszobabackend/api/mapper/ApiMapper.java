@@ -3,10 +3,14 @@ package com.cityscape.geoszabaduloszobabackend.api.mapper;
 import com.cityscape.geoszabaduloszobabackend.model.dto.*;
 import com.cityscape.geoszabaduloszobabackend.model.domain.*;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
+import com.cityscape.geoszabaduloszobabackend.model.enums.Difficulty;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -15,6 +19,56 @@ import java.util.stream.IntStream;
 public class ApiMapper {
     private static final ObjectReader STATION_CONTENT_READER = new ObjectMapper().readerFor(StationContent.class);
     private final ObjectMapper objectMapper;
+
+    public AdventureEntity toEntity(AdventureCreateDTO dto) {
+        if (dto == null) {
+            return null;
+        }
+        AdventureEntity adventure = new AdventureEntity();
+        adventure.setTitle(dto.getTitle());
+        adventure.setDescription(dto.getDescription());
+        if (dto.getDifficulty() != null) {
+            adventure.setDifficulty(Difficulty.valueOf(dto.getDifficulty()));
+        }
+        adventure.setStatus(dto.getStatus());
+        return adventure;
+    }
+
+    public List<StationEntity> toStationEntities(List<StationCreateDTO> dtos) {
+        if (dtos == null) {
+            return null;
+        }
+        List<StationEntity> stations = new ArrayList<>(dtos.size());
+        for (StationCreateDTO dto : dtos) {
+            stations.add(toStationEntity(dto));
+        }
+        return stations;
+    }
+
+    private StationEntity toStationEntity(StationCreateDTO dto) {
+        if (dto == null) {
+            return null;
+        }
+        return StationEntity.builder()
+                .seqNumber(dto.seqNumber())
+                .latitude(dto.latitude())
+                .longitude(dto.longitude())
+                .isLastStation(Boolean.TRUE.equals(dto.isLastStation()))
+                .content(writeStationContent(dto.content()))
+                .build();
+    }
+
+    private String writeStationContent(StationContent content) {
+        if (content == null) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(content);
+        } catch (JsonProcessingException e) {
+            return null;
+        }
+    }
+
 
     public NearbyAdventureDTO toDto(NearbyAdventureResult source) {
         return new NearbyAdventureDTO(source.id(), source.title(), source.distanceInMeters(),

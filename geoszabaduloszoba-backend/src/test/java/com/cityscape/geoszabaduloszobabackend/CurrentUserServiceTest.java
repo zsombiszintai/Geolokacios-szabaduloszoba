@@ -28,7 +28,6 @@ class CurrentUserServiceTest {
     @Mock CompletedAdventureRepository completed;
     @Mock StationRepository stations;
     @Mock AdventureRepository adventures;
-    @Mock GameService.GameServiceMapper gameMapper;
     @InjectMocks GameService games;
 
     @AfterEach void clearContext() { SecurityContextHolder.clearContext(); }

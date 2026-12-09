@@ -117,21 +117,28 @@
 			<div class="absolute inset-0 z-[600] bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
 				<section class="bg-[#F5F2EA] w-full max-w-xs rounded-3xl p-6 shadow-2xl border-t-8 border-[#775D4D]">
 					<h3 class="text-city-brown font-black uppercase text-[10px] tracking-widest mb-2 text-center">
-						{currentHintViewIndex === (clue?.hints?.length || 0) ? 'Iránytű' : 'Segítség'}
+						{compassUsedAtCurrentStation && currentHintViewIndex === (clue?.hints?.length || 0) ? 'Iránytű' : 'Segítség'}
 					</h3>
 
 					<div class="min-h-[120px] flex flex-col items-center justify-center text-center py-4">
-						{#if activeHintsCount === 0}
+						{#if compassUsedAtCurrentStation && currentHintViewIndex === (clue?.hints?.length || 0)}
+							{#if compassRotation === null}
+								<p class="text-sm text-gray-600">
+									{game.compassPermissionError ? 'Az irányérzékelő nem érhető el. Ellenőrizd a böngésző engedélyeit.' : 'Várakozás a telefon irányára és a helyzetedre. Tartsd a telefont vízszintesen.'}
+								</p>
+								<button onclick={game.enableCompassSensor} class="mt-2 text-sm font-bold text-city-brown">Irányérzékelő engedélyezése</button>
+							{:else}
+								<div class="flex flex-col items-center gap-2 animate-fade-in">
+									<p class="text-xs text-gray-500 mb-1">Kövesd a nyilat a cél felé!</p>
+									<span style="transform: rotate({compassRotation}deg)" class="transition-transform duration-300 w-16 h-16 rounded-full bg-red-600 flex items-center justify-center shadow-lg">
+										<ArrowUpOutline class="w-10 h-10 text-white" />
+									</span>
+								</div>
+							{/if}
+						{:else if activeHintsCount === 0 && (clue?.hints?.length || 0) > 0}
 							<p class="text-gray-600">Biztosan segítséget kérsz?</p>
 							<p class="text-red-500 text-xs font-bold mt-1">(-1 pont)</p>
-						{:else if currentHintViewIndex === (clue?.hints?.length || 0)}
-							<div class="flex flex-col items-center gap-2 animate-fade-in">
-								<p class="text-xs text-gray-500 mb-1">Kövesd a nyilat a cél felé!</p>
-								<span style="transform: rotate({compassRotation}deg)" class="transition-transform duration-300 w-16 h-16 rounded-full bg-red-600 flex items-center justify-center shadow-lg">
-									<ArrowUpOutline class="w-10 h-10 text-white" />
-								</span>
-							</div>
-						{:else}
+						{:else if activeHintsCount > 0}
 							<p class="italic text-gray-800">
 								{clue?.hints?.[currentHintViewIndex] || "Nincs elérhető hint."}
 							</p>
@@ -139,9 +146,10 @@
 					</div>
 
 					<footer class="flex flex-col gap-2 mt-4">
-						{#if activeHintsCount === 0}
+						{#if activeHintsCount === 0 && (clue?.hints?.length || 0) > 0}
 							<button onclick={unlockNextHint} class="bg-[#775D4D] text-white py-3 rounded-xl font-bold uppercase text-xs">Igen, kérem</button>
 						{:else}
+							{#if activeHintsCount > 0}
 							<nav class="flex justify-between items-center bg-gray-100 rounded-xl p-2 mb-2">
 								<button disabled={currentHintViewIndex === 0} onclick={() => game.currentHintViewIndex--} class="p-1 disabled:opacity-20">
 									<ChevronLeftOutline/>
@@ -150,13 +158,14 @@
 								<span class="text-xs font-bold">{currentHintViewIndex + 1} / {totalHintTabs()}</span>
 
 								<button
-									disabled={currentHintViewIndex === totalHintTabs() - 1 || currentHintViewIndex === activeHintsCount - 1}
+									disabled={currentHintViewIndex >= activeHintsCount - 1 + Number(compassUsedAtCurrentStation)}
 									onclick={() => game.currentHintViewIndex++}
 									class="p-1 disabled:opacity-20"
 								>
 									<ChevronRightOutline/>
 								</button>
 							</nav>
+							{/if}
 
 							{#if activeHintsCount < (clue?.hints?.length || 0)}
 								<button onclick={unlockNextHint} class="bg-city-brown text-city-cream py-3 rounded-xl text-[10px] font-bold uppercase">Újabb hint (-1 pont)</button>

@@ -37,7 +37,12 @@ export function createGameplay() {
 	let currentHintViewIndex = $state(0);
 	let compassUsedAtCurrentStation = $state(false);
 
-	let compassRotation = $state(34);
+	let targetBearing = $state<number | null>(null);
+	let deviceHeading = $state<number | null>(null);
+	let compassPermissionError = $state(false);
+	const compassRotation = $derived(
+		targetBearing === null || deviceHeading === null ? null : targetBearing - deviceHeading
+	);
 
 	let L: typeof import('leaflet');
 	let map: LeafletMap | undefined;
@@ -151,6 +156,29 @@ export function createGameplay() {
 		compassUsedAtCurrentStation = true;
 		currentHintViewIndex = (clue?.hints?.length || 0);
 		persistProgress();
+		void enableCompassSensor();
+	}
+
+	async function enableCompassSensor() {
+		const orientation = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {
+			requestPermission?: () => Promise<string>;
+		}) | undefined;
+		try {
+			compassPermissionError = !orientation ||
+				(Boolean(orientation.requestPermission) && await orientation.requestPermission?.() !== 'granted');
+		} catch {
+			compassPermissionError = true;
+		}
+	}
+
+	function updateHeading(event: DeviceOrientationEvent) {
+		const compassHeading = (event as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
+		const heading = compassHeading ?? (event.absolute && event.alpha !== null ? 360 - event.alpha : NaN);
+		if (!Number.isFinite(heading) || heading < 0) return;
+		const screenAngle = window.screen.orientation?.angle ?? window.orientation ?? 0;
+		const nextHeading = heading + screenAngle;
+		const previousHeading = deviceHeading ?? nextHeading;
+		deviceHeading = previousHeading + ((((nextHeading - previousHeading) % 360) + 540) % 360 - 180);
 	}
 
 	function nextStation() {
@@ -245,7 +273,7 @@ export function createGameplay() {
 			const y = Math.sin(dLon) * Math.cos(target.latitude * Math.PI / 180);
 			const x = Math.cos(userPos.lat * Math.PI / 180) * Math.sin(target.latitude * Math.PI / 180) -
 				Math.sin(userPos.lat * Math.PI / 180) * Math.cos(target.latitude * Math.PI / 180) * Math.cos(dLon);
-			compassRotation = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+			targetBearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
 
 			distanceToTarget = calculateDistance(userPos, { lat: target.latitude, lon: target.longitude });
 
@@ -486,9 +514,13 @@ export function createGameplay() {
 
 		void initializeLocation();
 		startTracking();
+		window.addEventListener('deviceorientation', updateHeading);
+		window.addEventListener('deviceorientationabsolute', updateHeading);
 		window.addEventListener('online', syncPendingProgress);
 		document.addEventListener('visibilitychange', checkpointWhenHidden);
 		return () => {
+			window.removeEventListener('deviceorientation', updateHeading);
+			window.removeEventListener('deviceorientationabsolute', updateHeading);
 			window.removeEventListener('online', syncPendingProgress);
 			document.removeEventListener('visibilitychange', checkpointWhenHidden);
 		};
@@ -615,8 +647,8 @@ export function createGameplay() {
 				travelAnchor = validTravelSample(draft?.travelAnchor) ? draft.travelAnchor : undefined;
 
 				activeHintsCount = draft?.hints ?? 0;
-				currentHintViewIndex = 0;
 				compassUsedAtCurrentStation = draft?.compass ?? false;
+				currentHintViewIndex = compassUsedAtCurrentStation ? (clue?.hints?.length || 0) : 0;
 
 				isExplanationOpen = false;
 				isHintModalOpen = false;
@@ -738,6 +770,7 @@ export function createGameplay() {
 		get currentHintViewIndex() { return currentHintViewIndex; },
 		get activeHintsCount() { return activeHintsCount; },
 		get compassRotation() { return compassRotation; },
+		get compassPermissionError() { return compassPermissionError; },
 		get totalHintTabs() { return totalHintTabs; },
 		get compassUsedAtCurrentStation() { return compassUsedAtCurrentStation; },
 		get accumulatedPoints() { return accumulatedPoints; },
@@ -754,5 +787,6 @@ export function createGameplay() {
 		openReview,
 		unlockNextHint,
 		useCompass,
+		enableCompassSensor,
 	};
 }

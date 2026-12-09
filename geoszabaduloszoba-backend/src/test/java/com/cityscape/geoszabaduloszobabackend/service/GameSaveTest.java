@@ -53,6 +53,30 @@ class GameSaveTest {
     }
 
     @Test
+    void deletesThePlayersUnfinishedSave() {
+        games.deleteAbandonedGame(1L);
+        verify(sessions).delete(session);
+    }
+
+    @Test
+    void rejectsDeletingAnotherPlayersSave() {
+        session.getUser().setKeycloakSub("other-player");
+        assertThatThrownBy(() -> games.deleteAbandonedGame(1L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        verify(sessions, never()).delete(session);
+    }
+
+    @Test
+    void rejectsDeletingACompletedSave() {
+        session.setCompleted(true);
+        assertThatThrownBy(() -> games.deleteAbandonedGame(1L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        error -> assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        verify(sessions, never()).delete(session);
+    }
+
+    @Test
     void appliesAnOfflineAdvanceAndAcknowledgesAnIdenticalRetryOnce() {
         var advance = new StationAdvance(10L, 1, false);
         var request = new GameUpdate(1L, 0L, games.sign(session), UUID.randomUUID(), 0, 5.0, List.of(advance));

@@ -41,6 +41,7 @@
 	let errorMessage = $state("");
 
 	let showDeleteModal = $state(false);
+	let deleteError = $state('');
 	let itemToDelete = $state<{id: number, type: 'adventure' | 'list'} | null>(null);
 
 	function openModeration(adventure: Adventure) {
@@ -100,6 +101,7 @@
 
 	async function executeDelete() {
 		if (!itemToDelete) return;
+		deleteError = '';
 
 		const url = itemToDelete.type === 'adventure'
 			? `https://api.zsomborszintai.com/api/create-adventure/${itemToDelete.id}`
@@ -117,9 +119,12 @@
 				} else {
 					lists = lists.filter(l => l.id !== itemToDelete!.id);
 				}
+			} else {
+				deleteError = 'A törlés sikertelen.';
 			}
 		} catch (err) {
 			console.error("Hiba a törlés során:", err);
+			deleteError = 'A törlés sikertelen.';
 		} finally {
 			showDeleteModal = false;
 			itemToDelete = null;
@@ -317,10 +322,16 @@
 		</section>
 	{/if}
 
+	{#if deleteError}
+		<p role="alert" class="mt-4 text-sm font-semibold text-red-700">{deleteError}</p>
+	{/if}
+
 	{#if showDeleteModal}
 		<ConfirmDialog
 			title="Biztosan törlöd?"
-			description={`Ez a művelet végleges. A ${itemToDelete?.type === 'adventure' ? 'kaland' : 'lista'} minden adata törlődik a rendszerből.`}
+			description={itemToDelete?.type === 'adventure'
+				? 'A kaland és a hozzá tartozó játékmentések, teljesítések és értékelések végleg törlődnek.'
+				: 'A lista végleg törlődik.'}
 			confirmLabel="Törlés"
 			onCancel={() => { showDeleteModal = false; itemToDelete = null; }}
 			onConfirm={executeDelete}

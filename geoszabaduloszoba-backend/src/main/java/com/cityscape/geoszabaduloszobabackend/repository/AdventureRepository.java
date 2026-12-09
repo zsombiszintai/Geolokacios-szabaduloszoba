@@ -10,7 +10,10 @@ import org.springframework.stereotype.Repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +22,11 @@ import java.util.Optional;
 public interface AdventureRepository extends JpaRepository<AdventureEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<AdventureEntity> findAdventureById(Long id);
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "CALL public.delete_adventure(:adventureId)", nativeQuery = true)
+    void deleteAdventure(@Param("adventureId") Long adventureId);
 
     List<AdventureEntity> findByTitleContainingIgnoreCase(String query);
 

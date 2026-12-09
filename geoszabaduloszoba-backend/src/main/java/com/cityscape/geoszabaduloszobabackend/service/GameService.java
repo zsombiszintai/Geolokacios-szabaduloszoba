@@ -70,6 +70,14 @@ public class GameService {
         return (int) Math.min(Integer.MAX_VALUE, Math.max(saved, Duration.between(origin, LocalDateTime.now()).getSeconds()));
     }
 
+    public void deleteAbandonedGame(Long sessionId) {
+        var session = getLockedSession(sessionId, userService.getCurrentUserId());
+        if (session.isCompleted()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A játékmenet már befejeződött.");
+        }
+        abandonedRepository.delete(session);
+    }
+
     public AbandonedAdventureEntity resumeGame(Long sessionId, boolean fromCheckpoint) {
         var session = getLockedSession(sessionId, userService.getCurrentUserId());
         if (!session.isCompleted() && (fromCheckpoint || Boolean.TRUE.equals(session.getClockPaused()))) {

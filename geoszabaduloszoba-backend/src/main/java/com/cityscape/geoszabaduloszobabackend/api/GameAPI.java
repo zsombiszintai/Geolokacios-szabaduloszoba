@@ -1,5 +1,7 @@
 package com.cityscape.geoszabaduloszobabackend.api;
 
+import org.springframework.http.HttpStatus;
+
 import com.cityscape.geoszabaduloszobabackend.model.dto.ActiveGameDTO;
 import com.cityscape.geoszabaduloszobabackend.model.dto.GameSessionDTO;
 import com.cityscape.geoszabaduloszobabackend.model.entity.AbandonedAdventureEntity;
@@ -38,6 +40,12 @@ public class GameAPI {
             @PathVariable("sessionId") Long sessionId) {
         var session = gameService.getSession(sessionId);
         return checkpoint(session);
+    }
+
+    @DeleteMapping("/session/{sessionId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAbandonedGame(@PathVariable("sessionId") Long sessionId) {
+        gameService.deleteAbandonedGame(sessionId);
     }
 
     @PostMapping("/session/{sessionId}/resume")

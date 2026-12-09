@@ -4,8 +4,17 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 
-	let abandonedAdventures = $state<any[]>([]);
+	type AbandonedSave = {
+		sessionId: number;
+		adventureId: number;
+		title: string;
+		lastStationSeq: number | null;
+	};
+
+	let abandonedAdventures = $state<AbandonedSave[]>([]);
 	let loading = $state(true);
+	let deletingSessionId = $state<number | null>(null);
+	let deleteError = $state('');
 
 	let searchTerm = $state("");
 
@@ -30,6 +39,37 @@
 			console.error("Hiba a listázáskor:", err);
 		} finally {
 			loading = false;
+		}
+	}
+
+	async function deleteSave(save: AbandonedSave) {
+		if (deletingSessionId !== null) return;
+		if (!window.confirm(`Törlöd ezt a mentett állást? (${save.title || 'Ismeretlen kaland'})`)) return;
+
+		deletingSessionId = save.sessionId;
+		deleteError = '';
+		const subject = auth.subject;
+		try {
+			const response = await fetch(`https://api.zsomborszintai.com/api/game/session/${save.sessionId}`, {
+				method: 'DELETE',
+				headers: { Authorization: `Bearer ${auth.token}` }
+			});
+			if (response.status !== 204) {
+				deleteError = response.status === 409
+					? 'Ez a játékmenet már befejeződött.'
+					: 'A mentett állás törlése sikertelen.';
+				return;
+			}
+			abandonedAdventures = abandonedAdventures.filter(item => item.sessionId !== save.sessionId);
+			try {
+				if (subject) localStorage.removeItem(`game-save:${subject}:${save.sessionId}`);
+			} catch (error) {
+				console.warn('A helyi játékmentés nem törölhető:', error);
+			}
+		} catch {
+			deleteError = 'A mentett állás törlése sikertelen.';
+		} finally {
+			deletingSessionId = null;
 		}
 	}
 
@@ -59,6 +99,9 @@
 
 	<section class="max-w-md">
 		<h2 class="label-city mb-6">Mentett állások</h2>
+		{#if deleteError}
+			<p role="alert" class="mb-4 text-sm font-semibold text-red-700">{deleteError}</p>
+		{/if}
 
 		<div class="space-y-8">
 			{#if loading}
@@ -68,7 +111,7 @@
 					<p class="text-[#2F5D50] opacity-50 italic">Nincs ilyen mentésed.</p>
 				</div>
 			{:else}
-				{#each filteredAdventures as item}
+				{#each filteredAdventures as item (item.sessionId)}
 					<article class="bg-city-brown/90 p-6 rounded-xl border-2 border-[#F5F2EA] shadow-[8px_8px_0px_0px_rgba(47,93,80,0.1)] flex flex-col items-start transition-transform active:scale-[0.98]">
 
         <span class="text-[10px] font-black bg-[#8D7462] text-[#F5F2EA] px-2 py-1 rounded mb-4 uppercase tracking-wider border border-[#F5F2EA]/20">
@@ -84,12 +127,21 @@
 						</p>
 
 						<button
+							disabled={deletingSessionId === item.sessionId}
 							onclick={() => goto(
 								`/game?sessionId=${item.sessionId}&adventureId=${item.adventureId}&continue=1`
 							)}
 							class="w-full bg-city-green text-[#F5F2EA] py-4 rounded-lg font-black uppercase text-sm tracking-widest shadow-md hover:bg-[#005c34] transition-colors"
 						>
 							Folytatás
+						</button>
+						<button
+							type="button"
+							disabled={deletingSessionId !== null}
+							onclick={() => deleteSave(item)}
+							class="mt-3 w-full rounded-lg border border-[#F5F2EA]/60 py-3 text-sm font-bold text-[#F5F2EA] disabled:opacity-50"
+						>
+							{deletingSessionId === item.sessionId ? 'Törlés folyamatban…' : 'Mentés törlése'}
 						</button>
 					</article>
 				{/each}

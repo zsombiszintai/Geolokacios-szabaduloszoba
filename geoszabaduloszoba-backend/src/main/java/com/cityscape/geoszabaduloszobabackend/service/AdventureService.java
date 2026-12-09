@@ -192,14 +192,13 @@ public class AdventureService{
 
     @Transactional
     public void deleteAdventure(Long id) {
-        if (!adventureRepository.existsById(id)) {
-            throw new RuntimeException("A kaland nem található ezzel az azonosítóval: " + id);
+        var adventure = adventureRepository.findAdventureById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "A kaland nem található."));
+        if (!userService.getCurrentUserId().equals(adventure.getCreator().getKeycloakSub())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Nincs jogosultságod a kaland törléséhez.");
         }
 
-        stationRepository.deleteByAdventureId(id);
-        moderationRepository.deleteByAdventureId(id);
-        moderationRepository.flush();
-        adventureRepository.deleteById(id);
+        adventureRepository.deleteAdventure(id);
     }
 
     public AdventureEdit getAdventureForEdit(Long id) {

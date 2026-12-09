@@ -1,5 +1,6 @@
 <script lang="ts">
- import { SearchOutline } from 'flowbite-svelte-icons';
+	import { SearchOutline, TrashBinOutline } from 'flowbite-svelte-icons';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { auth } from '$lib/auth.svelte.js';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -14,6 +15,7 @@
 	let abandonedAdventures = $state<AbandonedSave[]>([]);
 	let loading = $state(true);
 	let deletingSessionId = $state<number | null>(null);
+	let saveToDelete = $state<AbandonedSave | null>(null);
 	let deleteError = $state('');
 
 	let searchTerm = $state("");
@@ -42,9 +44,9 @@
 		}
 	}
 
-	async function deleteSave(save: AbandonedSave) {
-		if (deletingSessionId !== null) return;
-		if (!window.confirm(`Törlöd ezt a mentett állást? (${save.title || 'Ismeretlen kaland'})`)) return;
+	async function deleteSave() {
+		const save = saveToDelete;
+		if (!save || deletingSessionId !== null) return;
 
 		deletingSessionId = save.sessionId;
 		deleteError = '';
@@ -70,6 +72,7 @@
 			deleteError = 'A mentett állás törlése sikertelen.';
 		} finally {
 			deletingSessionId = null;
+			saveToDelete = null;
 		}
 	}
 
@@ -126,23 +129,27 @@
 							{item.lastStationSeq}. állomásnál tartasz
 						</p>
 
-						<button
-							disabled={deletingSessionId === item.sessionId}
-							onclick={() => goto(
-								`/game?sessionId=${item.sessionId}&adventureId=${item.adventureId}&continue=1`
-							)}
-							class="w-full bg-city-green text-[#F5F2EA] py-4 rounded-lg font-black uppercase text-sm tracking-widest shadow-md hover:bg-[#005c34] transition-colors"
-						>
-							Folytatás
-						</button>
-						<button
-							type="button"
-							disabled={deletingSessionId !== null}
-							onclick={() => deleteSave(item)}
-							class="mt-3 w-full rounded-lg border border-[#F5F2EA]/60 py-3 text-sm font-bold text-[#F5F2EA] disabled:opacity-50"
-						>
-							{deletingSessionId === item.sessionId ? 'Törlés folyamatban…' : 'Mentés törlése'}
-						</button>
+						<div class="flex w-full items-center gap-3">
+							<button
+								type="button"
+								disabled={deletingSessionId === item.sessionId}
+								onclick={() => goto(
+									`/game?sessionId=${item.sessionId}&adventureId=${item.adventureId}&continue=1`
+								)}
+								class="flex-1 bg-city-green text-[#F5F2EA] py-4 rounded-lg font-black uppercase text-sm tracking-widest shadow-md hover:bg-[#005c34] transition-colors"
+							>
+								Folytatás
+							</button>
+							<button
+								type="button"
+								disabled={deletingSessionId !== null}
+								onclick={() => saveToDelete = item}
+								class="w-11 h-11 shrink-0 flex items-center justify-center rounded-xl text-red-500 hover:bg-white/10 active:scale-95 disabled:opacity-50"
+								aria-label="Mentés törlése"
+							>
+								<TrashBinOutline class="w-6 h-6" />
+							</button>
+						</div>
 					</article>
 				{/each}
 			{/if}
@@ -158,6 +165,16 @@
 			<span class="group-hover:translate-x-1 transition-transform">→</span>
 		</button>
 	</footer>
+
+	{#if saveToDelete}
+		<ConfirmDialog
+			title="Biztosan törlöd?"
+			description={`A(z) „${saveToDelete.title || 'Ismeretlen kaland'}” kaland mentett állása végleg törlődik.`}
+			confirmLabel="Törlés"
+			onCancel={() => saveToDelete = null}
+			onConfirm={deleteSave}
+		/>
+	{/if}
 
 </section>
 

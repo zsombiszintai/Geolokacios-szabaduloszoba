@@ -44,4 +44,3 @@ public class AdventurePageStatistics {
     private String creatorPicture;
     private boolean hasStartingStation;
 }
-//asdddd

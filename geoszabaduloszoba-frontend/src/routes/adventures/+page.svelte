@@ -147,7 +147,7 @@
 	};
 </script>
 
-<section class="flex flex-col p-6 pt-12 pb-6 min-h-screen bg-[#F5F2EA]">
+<section class="flex flex-col px-4 pt-8 pb-4 sm:px-6 bg-[#F5F2EA]">
 
 	{#if errorMessage}
 		<p role="alert" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-xl mb-6 font-bold text-xs flex justify-between items-center shadow-sm">
@@ -158,48 +158,48 @@
 
 	<fieldset class="min-w-0 flex bg-white/50 rounded-2xl p-1 mb-4 shadow-inner border border-[#2F5D50]/10">
 		<button
-			class="flex-1 py-3 rounded-xl font-bold transition-all {activeTab === 'adventures' ? 'bg-city-brown text-white shadow-md' : 'text-city-brown'}"
+			class="flex-1 min-h-10 py-2 rounded-xl text-sm font-bold transition-all {activeTab === 'adventures' ? 'bg-city-brown text-white shadow-md' : 'text-city-brown'}"
 			onclick={() => activeTab = 'adventures'}>
 			Kalandjaim
 		</button>
 		<button
-			class="flex-1 py-3 rounded-xl font-bold transition-all {activeTab === 'lists' ? 'bg-[#2F5D50] text-white shadow-md' : 'text-[#2F5D50]'}"
+			class="flex-1 min-h-10 py-2 rounded-xl text-sm font-bold transition-all {activeTab === 'lists' ? 'bg-[#2F5D50] text-white shadow-md' : 'text-[#2F5D50]'}"
 			onclick={() => activeTab = 'lists'}>
 			Listáim
 		</button>
 	</fieldset>
 
-	<search class="relative mb-8">
+	<search class="relative mb-5">
     <span class="absolute left-4 top-1/2 -translate-y-1/2 opacity-30">
       <SearchOutline width="20" height="20" class="" color="#2F5D50" aria-hidden="true" />
     </span>
 		<input
 			type="text"
 			placeholder="Keresés..."
-			class="w-full h-12 pl-12 pr-4 bg-white/80 rounded-xl border-b-4 border-[#2F5D50]/20 outline-none focus:border-[#2F5D50] transition-all text-[#2F5D50] font-bold"
+			class="w-full h-11 pl-11 pr-4 text-sm bg-white/80 rounded-xl border-b-4 border-[#2F5D50]/20 outline-none focus:border-[#2F5D50] transition-all text-[#2F5D50] font-bold"
 			bind:value={searchTerm}
 		/>
 	</search>
 
 	{#if activeTab === 'adventures'}
 		<section>
-			<header class="flex justify-between items-end mb-4">
+			<header class="flex justify-between items-end mb-2">
 				<h2 class="text-sm font-bold text-[#2F5D50] uppercase tracking-wider">Új kaland</h2>
 			</header>
 
 			<button
 				type="button"
-				class="w-full flex flex-col items-start gap-2 group mb-10"
+				class="w-full flex flex-col items-start gap-1.5 group mb-6"
 				onclick={() => goto('/adventures/create')}
 			>
-				<span class="w-full h-16 bg-[#8D7462] rounded-2xl flex items-center justify-center shadow-lg group-active:scale-[0.98] transition-all">
-					<span class="text-white text-4xl font-light"><PlusOutline class="w-6 h-6" aria-hidden="true" /></span>
+				<span class="w-full h-12 bg-[#8D7462] rounded-xl flex items-center justify-center shadow-sm group-active:scale-[0.98] transition-all">
+					<span class="text-white text-4xl font-light"><PlusOutline class="w-5 h-5" aria-hidden="true" /></span>
 				</span>
 				<p class="text-[#8D7462] text-sm italic">Készítsd el a saját kalandod...</p>
 			</button>
 
-			<h2 class="label-city mb-4">Létrehozott kalandjaid</h2>
-			<header class="grid grid-cols-[minmax(0,1fr)_44px_132px] items-center gap-2 px-4 mb-2 text-[10px] font-bold text-gray-500 uppercase border-b border-gray-200 pb-2">
+			<h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-city-brown">Létrehozott kalandjaid</h2>
+			<header class="grid grid-cols-[minmax(0,1fr)_44px_132px] items-center gap-2 px-3 mb-2 text-[10px] font-bold text-gray-500 uppercase border-b border-gray-200 pb-2">
 				<span>Név / dátum</span>
 				<span class="text-center">Állapot</span>
 				<span class="text-right">Műveletek</span>
@@ -212,9 +212,9 @@
 					<p class="text-center py-10 italic opacity-50">Nincs talált kaland.</p>
 				{:else}
 					{#each filteredAdventures as adventure}
-						<article class="bg-city-brown/90 p-4 rounded-2xl shadow-sm border border-[#2F5D50]/5 grid grid-cols-[minmax(0,1fr)_44px_132px] items-center gap-2">
+						<article class="bg-city-brown/90 px-3 py-1 rounded-xl shadow-sm border border-[#2F5D50]/5 grid grid-cols-[minmax(0,1fr)_44px_132px] items-center gap-2">
 						<header class="min-w-0">
-							<p class="font-bold truncate text-city-cream" title={adventure.title}>
+							<p class="text-sm font-bold truncate text-city-cream" title={adventure.title}>
 								{adventure.title}
 							</p>
 							<p class="mt-1 text-[10px] text-city-cream/70">
@@ -249,7 +249,7 @@
 								class="w-11 h-11 shrink-0 flex items-center justify-center rounded-xl text-city-cream hover:bg-white/10 active:scale-95"
 								aria-label="Kaland szerkesztése"
 							>
-								<PenOutline class="w-6 h-6" />
+								<PenOutline class="w-5 h-5" />
 							</button>
 
 							<button
@@ -258,7 +258,7 @@
 								class="w-11 h-11 shrink-0 flex items-center justify-center rounded-xl text-red-500 hover:bg-white/10 active:scale-95"
 								aria-label="Kaland törlése"
 							>
-								<TrashBinOutline class="w-6 h-6" />
+								<TrashBinOutline class="w-5 h-5" />
 							</button>
 						</span>
 					</article>
@@ -269,19 +269,19 @@
 
 	{:else}
 		<section>
-			<h2 class="text-sm font-bold text-[#2F5D50] mb-4 uppercase tracking-wider">Új lista</h2>
+			<h2 class="text-sm font-bold text-[#2F5D50] mb-2 uppercase tracking-wider">Új lista</h2>
 			<button
 				type="button"
-				class="w-full flex flex-col items-start gap-2 group mb-10"
+				class="w-full flex flex-col items-start gap-1.5 group mb-6"
 				onclick={() => goto('/adventures/lists/create')}
 			>
-				<span class="w-full h-16 bg-[#2F5D50] rounded-2xl flex items-center justify-center shadow-lg group-active:scale-[0.98] transition-all">
-					<span class="text-white text-4xl font-light"><PlusOutline class="w-6 h-6" aria-hidden="true" /></span>
+				<span class="w-full h-12 bg-[#2F5D50] rounded-xl flex items-center justify-center shadow-sm group-active:scale-[0.98] transition-all">
+					<span class="text-white text-4xl font-light"><PlusOutline class="w-5 h-5" aria-hidden="true" /></span>
 				</span>
 				<p class="text-[#2F5D50] text-sm italic">Gyűjtsd össze kedvenc kalandjaidat...</p>
 			</button>
 
-			<h2 class="label-city mb-4">Saját listáid</h2>
+			<h2 class="mb-3 text-xs font-bold uppercase tracking-wider text-city-brown">Saját listáid</h2>
 			<div class="space-y-4">
 				{#if loading}
 					<p class="text-center py-10 italic opacity-50">Betöltés...</p>
@@ -289,9 +289,9 @@
 					<p class="text-center py-10 italic opacity-50">Nincs létrehozott listád.</p>
 				{:else}
 					{#each filteredLists as list}
-						<article class="bg-city-green p-5 rounded-2xl shadow-sm border border-[#2F5D50]/10 flex items-center justify-between gap-4">
+						<article class="bg-city-green px-3 py-2 rounded-xl shadow-sm border border-[#2F5D50]/10 flex items-center justify-between gap-4">
 							<header class="flex-1 min-w-0">
-								<h3 class="font-bold text-city-cream text-lg truncate">{list.title}</h3>
+								<h3 class="font-bold text-city-cream text-sm truncate">{list.title}</h3>
 								<span class="flex gap-1 mt-1">
       <span class="text-[10px] font-bold bg-[#2F5D50]/80 text-city-cream px-1 py-1 rounded-lg uppercase">
         {list.adventureIds?.length || 0} KALAND
@@ -301,18 +301,18 @@
 							<span class="flex items-center gap-2 shrink-0">
 								<button
 									onclick={() => goto(`/adventures/lists/edit/${list.id}`)}
-									class="p-2 text-city-cream hover:bg-white/10 rounded-xl transition-all active:scale-90"
+									class="flex size-11 items-center justify-center text-city-cream hover:bg-white/10 rounded-xl transition-all active:scale-90"
 									aria-label="Szerkesztés"
 								>
-									<PenOutline class="w-6 h-6"/>
+									<PenOutline class="w-5 h-5"/>
 								</button>
 
 								<button
 									onclick={() => confirmDelete(list.id, 'list')}
-									class="p-2 text-red-400 hover:bg-red-50/10 rounded-xl transition-all active:scale-90"
+									class="flex size-11 items-center justify-center text-red-400 hover:bg-red-50/10 rounded-xl transition-all active:scale-90"
 									aria-label="Törlés"
 								>
-									<TrashBinOutline class="w-6 h-6"/>
+									<TrashBinOutline class="w-5 h-5"/>
 								</button>
 							</span>
 						</article>
@@ -374,7 +374,7 @@
 					class="w-11 h-11 shrink-0 rounded-xl bg-[#8D7462]/10 text-[#2F5D50] text-xl"
 					aria-label="Ablak bezárása"
 				>
-					<CloseOutline class="w-6 h-6 mx-auto" aria-hidden="true" />
+					<CloseOutline class="w-5 h-5 mx-auto" aria-hidden="true" />
 				</button>
 			</header>
 
@@ -447,9 +447,6 @@
 </dialog>
 
 <style>
-    .label-city {
-        @apply text-[10px] font-black uppercase tracking-widest text-[#2F5D50] opacity-40;
-    }
     .moderation-dialog {
         position: fixed;
         inset: 0;

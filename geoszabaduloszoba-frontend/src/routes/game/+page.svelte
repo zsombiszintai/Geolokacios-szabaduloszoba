@@ -29,7 +29,7 @@
 		</p>
 	{/if}
 
-	<header class="h-14 bg-[#775D4D] text-[#F5F2EA] flex items-center px-4 rounded-xl mx-2 shadow-lg z-10 shrink-0">
+	<header class="h-11 bg-[#775D4D] text-[#F5F2EA] flex items-center px-4 rounded-xl mx-2 shadow-lg z-10 shrink-0">
 		<p class="flex-1 font-mono text-sm tracking-tighter">
 			{elapsedLabel}
 		</p>
@@ -39,7 +39,7 @@
 		</span>
 	</header>
 
-	<section class="flex-1 min-h-0 m-2 rounded-3xl overflow-hidden shadow-2xl border-4 border-[#775D4D] relative bg-gray-200">
+	<section class="flex-1 min-h-0 m-2 rounded-2xl overflow-hidden shadow-sm border-2 border-[#775D4D] relative bg-gray-200">
 
 		<button
 			onclick={exitGame}
@@ -92,13 +92,13 @@
 		{/if}
 
 		{#if clue && !isExplanationOpen}
-		<nav class="absolute bottom-6 left-0 right-0 px-6 flex justify-between items-center z-[450]">
-			<button onclick={() => game.isRiddleOpen = true} class="bg-city-brown w-14 h-14 rounded-full shadow-xl flex items-center justify-center border-2 border-city-cream">
-				<QuestionCircleOutline class="w-8 h-8 text-white" />
+		<nav class="absolute bottom-4 left-0 right-0 px-4 flex justify-between items-center z-[450]">
+			<button onclick={() => game.isRiddleOpen = true} class="bg-city-brown w-12 h-12 rounded-full shadow-xl flex items-center justify-center border-2 border-city-cream">
+				<QuestionCircleOutline class="w-6 h-6 text-white" />
 			</button>
 
-			<button onclick={() => game.isHintModalOpen = true} class="bg-city-brown w-14 h-14 rounded-full shadow-xl flex items-center justify-center border-2 border-city-cream active:scale-95 transition-transform">
-				<LightbulbOutline class="w-8 h-8 text-white" />
+			<button onclick={() => game.isHintModalOpen = true} class="bg-city-brown w-12 h-12 rounded-full shadow-xl flex items-center justify-center border-2 border-city-cream active:scale-95 transition-transform">
+				<LightbulbOutline class="w-6 h-6 text-white" />
 			</button>
 		</nav>
 		{/if}

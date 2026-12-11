@@ -10,7 +10,7 @@
 </script>
 
 <section class="isolate flex h-full min-h-0 flex-col bg-[#F5F2EA] font-josefin overflow-hidden relative">
-	<header class="h-14 bg-[#775D4D] text-[#F5F2EA] flex items-center px-4 rounded-xl mx-2 shadow-lg z-10 shrink-0">
+	<header class="h-11 bg-[#775D4D] text-[#F5F2EA] flex items-center px-4 rounded-xl mx-2 shadow-lg z-10 shrink-0">
 		<p class="flex-1 font-mono text-xs uppercase font-black text-yellow-400 animate-pulse">
 			Navigáció...
 		</p>
@@ -18,7 +18,7 @@
 		<p class="flex-1 text-right text-xs">Menj a kiindulópontra!</p>
 	</header>
 
-	<section class="flex-1 min-h-0 m-2 rounded-3xl overflow-hidden shadow-2xl border-4 border-[#775D4D] relative bg-gray-200">
+	<section class="flex-1 min-h-0 m-2 rounded-2xl overflow-hidden shadow-sm border-2 border-[#775D4D] relative bg-gray-200">
 		<div id="map-container" class="w-full h-full z-0"></div>
 		<button onclick={() => goto('/dashboard')} class="absolute top-4 left-4 z-[400] bg-[#775D4D] p-2 px-4 rounded-xl text-white text-[10px] font-black uppercase shadow-lg">
 			Kilépés

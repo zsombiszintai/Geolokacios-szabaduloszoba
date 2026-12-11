@@ -93,9 +93,9 @@
 
 </script>
 
-<section class="min-h-screen bg-[#F5F2EA] font-josefin pb-24 px-6 pt-12">
+<section class="bg-[#F5F2EA] font-josefin px-4 pt-6 sm:px-6">
 
-	<section class="relative mb-10 max-w-md mx-auto">
+	<section class="relative mb-6 max-w-md mx-auto">
     <span class="absolute left-4 top-1/2 -translate-y-1/2 opacity-30">
       <SearchOutline width="18" height="18" class="" color="#2F5D50" aria-hidden="true" />
     </span>
@@ -104,32 +104,32 @@
 			bind:value={searchTerm}
 			type="search"
 			placeholder="Keress a kalandjaid között..."
-			class="w-full h-12 pl-12 pr-4 bg-white/80 rounded-2xl border-b-4 border-[#2F5D50]/20 outline-none focus:border-[#2F5D50] transition-all text-[#2F5D50] font-bold shadow-sm"
+			class="w-full h-11 pl-11 pr-4 text-sm bg-white/80 rounded-2xl border-b-4 border-[#2F5D50]/20 outline-none focus:border-[#2F5D50] transition-all text-[#2F5D50] font-bold shadow-sm"
 		/>
 	</section>
 
-	<header class="mb-6">
-		<h1 class="text-3xl font-black text-[#2F5D50] uppercase tracking-tight leading-none mb-2">
+	<header class="mb-4">
+		<h1 class="text-2xl font-black text-[#2F5D50] uppercase tracking-tight leading-none mb-2">
 			Lejátszott<br/>Kalandok
 		</h1>
-		<span aria-hidden="true" class="block w-12 h-1.5 bg-[#8D7462] rounded-full"></span>
+		<span aria-hidden="true" class="block w-10 h-1 bg-[#8D7462] rounded-full"></span>
 	</header>
 
-	<header class="grid grid-cols-[2fr_1fr_1fr] px-4 mb-3 text-[10px] font-black text-[#2F5D50] opacity-40 uppercase tracking-[0.2em]">
+	<header class="grid grid-cols-[minmax(0,1fr)_5rem_4rem] px-3 mb-2 text-[10px] font-black text-[#2F5D50] opacity-40 uppercase tracking-[0.2em]">
 		<span>Kaland neve</span>
 		<span class="text-center">Dátum</span>
 		<span class="text-right">Értékelés</span>
 	</header>
 
-	<section class="space-y-4">
+	<section class="space-y-2.5">
 		{#each filteredAdventures as adv (adv.id)}
 			<button
 				onclick={() => openReview(adv)}
-				class="grid grid-cols-[2fr_1fr_1fr] w-full items-center bg-[#8D7462]/90 p-5 rounded-3xl shadow-xl transition-all active:scale-[0.98] text-left border border-white/10"
+				class="grid grid-cols-[minmax(0,1fr)_5rem_4rem] w-full items-center bg-[#8D7462]/90 px-3 py-3 rounded-xl shadow-sm transition-all active:scale-[0.98] text-left border border-white/10"
 			>
 				<header class="overflow-hidden">
 					<hgroup class="flex items-center gap-2">
-						<h3 class="font-black text-white text-lg leading-tight truncate">{adv.adventureTitle}</h3>
+						<h3 class="font-black text-white text-sm leading-tight truncate">{adv.adventureTitle}</h3>
 					</hgroup>
 				</header>
 
@@ -141,10 +141,10 @@
 
 				<div class="flex justify-end items-center gap-1">
 					{#if adv.rating}
-						<RefreshOutline class="w-6 h-6 text-city-cream"/>
+						<RefreshOutline class="w-5 h-5 text-city-cream"/>
 					{/if}
 					<span class="bg-[#8D7462]/90 px-2 py-1 rounded-lg flex items-center gap-1 shadow-inner border border-white/10">
-						<StarSolid class="w-6 h-6 text-yellow-400" />
+						<StarSolid class="w-5 h-5 text-yellow-400" />
 					</span>
 				</div>
 			</button>
@@ -152,13 +152,13 @@
 	</section>
 
 	{#if selectedAdv}
-		<dialog open class="fixed inset-0 z-[2000] flex h-full w-full items-center justify-center bg-black/60 p-6 backdrop-blur-sm border-none">
-			<article class="w-full max-w-sm overflow-hidden rounded-[2.5rem] bg-[#F5F2EA] shadow-2xl border-2 border-[#8D7462]">
+		<dialog open class="fixed inset-0 z-[2000] flex h-full w-full items-center justify-center bg-black/60 p-4 backdrop-blur-sm border-none">
+			<article class="w-full max-w-sm max-h-full overflow-y-auto rounded-3xl bg-[#F5F2EA] shadow-2xl border-2 border-[#8D7462]">
 
-				<header class="p-8 pb-4">
-					<header class="flex items-start justify-between mb-6">
+				<header class="p-4 pb-0 sm:px-6">
+					<header class="flex items-start justify-between mb-3">
 						<hgroup>
-							<h3 class="text-2xl font-black text-[#2F5D50] leading-tight">{selectedAdv.adventureTitle}</h3>
+							<h3 class="text-xl font-black text-[#2F5D50] leading-tight">{selectedAdv.adventureTitle}</h3>
 							{#if selectedAdv.rating}
 								<span class="flex items-center gap-1 mt-1 text-[#8D7462]">
 									<RefreshOutline class="w-4 h-4 text-city-brown"/>
@@ -166,61 +166,61 @@
 								</span>
 							{/if}
 						</hgroup>
-						<button disabled={savingReview} onclick={() => (selectedAdv = null)} class="p-2 bg-white rounded-xl shadow-sm text-[#8D7462]" aria-label="Bezárás">
+						<button disabled={savingReview} onclick={() => (selectedAdv = null)} class="flex size-11 shrink-0 items-center justify-center bg-white rounded-xl shadow-sm text-[#8D7462]" aria-label="Bezárás">
 							<CloseOutline width="20" height="20" class="" aria-hidden="true" />
 						</button>
 					</header>
 
-					<div class="flex flex-wrap gap-2 justify-center py-4">
-							<div class="bg-white/60 px-4 py-2 rounded-full border border-[#2F5D50]/10 flex flex-col items-center min-w-[80px]">
-								<p class="label-city !opacity-60 !tracking-tighter">Távolság</p>
+					<div class="flex flex-wrap gap-2 justify-center py-2">
+							<div class="bg-white/60 px-2 py-2 rounded-full border border-[#2F5D50]/10 flex flex-col items-center min-w-[80px]">
+								<p class="text-[11px] font-bold text-city-brown">Távolság</p>
 								<p class="text-sm font-black text-[#2F5D50]">{formatDistance(selectedAdv.distanceTravelled)} m</p>
 							</div>
-						<div class="bg-white/60 px-4 py-2 rounded-full border border-[#2F5D50]/10 flex flex-col items-center min-w-[80px]">
-							<p class="label-city !opacity-60 !tracking-tighter">Időtartam</p>
+						<div class="bg-white/60 px-2 py-2 rounded-full border border-[#2F5D50]/10 flex flex-col items-center min-w-[80px]">
+							<p class="text-[11px] font-bold text-city-brown">Időtartam</p>
 							<p class="text-sm font-black text-[#2F5D50]">{formatDuration(selectedAdv.durationSec)}</p>
 						</div>
-						<div class="bg-white/60 px-4 py-2 rounded-full border border-[#2F5D50]/10 flex flex-col items-center min-w-[80px]">
-							<p class="label-city !opacity-60 !tracking-tighter">Dátum</p>
+						<div class="bg-white/60 px-2 py-2 rounded-full border border-[#2F5D50]/10 flex flex-col items-center min-w-[80px]">
+							<p class="text-[11px] font-bold text-city-brown">Dátum</p>
 							<p class="text-[10px] font-black text-[#2F5D50]">{selectedAdv.completedAt}</p>
 						</div>
 					</div>
 				</header>
 
-				<form method="dialog" class="p-8 pt-4" onsubmit={postReview}>
+				<form method="dialog" class="p-4 sm:px-6" onsubmit={postReview}>
 					{#if reviewError}<p role="alert" class="mb-4 text-red-700">{reviewError}</p>{/if}
-					<fieldset class="min-w-0 mb-6 text-center">
-						<p class="label-city mb-4">Milyen volt a kaland?</p>
+					<fieldset class="min-w-0 mb-4 text-center">
+						<p class="mb-2 text-xs font-bold uppercase tracking-wide text-city-brown">Milyen volt a kaland?</p>
 						<span class="flex justify-center gap-2">
 							{#each [1, 2, 3, 4, 5] as star}
 								<button
 									type="button"
 									disabled={savingReview}
 									aria-label={`${star} csillag`} aria-pressed={rating === star} onclick={() => (rating = star)}
-									class="text-4xl transition-all {star <= rating ? 'text-yellow-400 scale-110' : 'text-gray-300 opacity-40'}"
+									class="flex size-10 items-center justify-center transition-all {star <= rating ? 'text-yellow-400 scale-110' : 'text-gray-300 opacity-40'}"
 								>
-									<StarSolid class="w-9 h-9" aria-hidden="true" />
+									<StarSolid class="w-7 h-7" aria-hidden="true" />
 								</button>
 							{/each}
 						</span>
 					</fieldset>
 
 					<fieldset class="min-w-0 space-y-2">
-						<label for="review-text" class="label-city ml-1">Véleményed</label>
+						<label for="review-text" class="ml-1 text-xs font-bold uppercase tracking-wide text-city-brown">Véleményed</label>
 						<textarea
 							id="review-text"
 							maxlength="500"
 							disabled={savingReview}
 							bind:value={reviewText}
 							placeholder="Meséld el a tapasztalataidat..."
-							class="w-full h-32 rounded-2xl bg-white p-4 text-[#2F5D50] font-medium placeholder-[#2F5D50]/30 outline-none border border-[#2F5D50]/5 focus:border-[#2F5D50] transition-all resize-none shadow-inner"
+							class="w-full h-24 rounded-xl bg-white p-3 text-[#2F5D50] font-medium placeholder-[#2F5D50]/30 outline-none border border-[#2F5D50]/5 focus:border-[#2F5D50] transition-all resize-none shadow-inner"
 						></textarea>
 					</fieldset>
 
 					<button
 						type="submit"
 						disabled={savingReview || rating < 1}
-						class="mt-8 w-full bg-[#2F5D50] text-white py-4 rounded-2xl font-black uppercase tracking-widest shadow-xl active:scale-95 transition-all"
+						class="mt-4 min-h-11 w-full bg-[#2F5D50] text-white px-3 py-2 rounded-xl text-sm font-black uppercase tracking-wider shadow-sm active:scale-95 transition-all"
 					>
 						{selectedAdv.rating ? 'Értékelés frissítése' : 'Értékelés küldése'}
 					</button>
@@ -229,9 +229,3 @@
 		</dialog>
 	{/if}
 </section>
-
-<style>
-    .label-city {
-        @apply text-[10px] font-black uppercase tracking-[0.2em] text-[#2F5D50] opacity-40;
-    }
-</style>

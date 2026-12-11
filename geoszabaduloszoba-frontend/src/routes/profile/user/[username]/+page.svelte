@@ -132,7 +132,7 @@
 	}
 </script>
 
-<section class="min-h-screen bg-[#F5F2EA] font-josefin pb-24 px-6 pt-12">
+<section class="bg-[#F5F2EA] font-josefin px-4 pt-6 sm:px-6">
 	{#if loading}
 		<LoadingState message="Profil betöltése..." class="h-[60vh]" large />
 	{:else if profileError}
@@ -149,37 +149,37 @@
 			</button>
 		</div>
 	{:else if stats}
-		<section class="flex flex-col items-center text-center mb-8">
-			<div class="relative mb-4">
-				<span class="w-28 h-28 bg-white rounded-full border-4 border-[#2F5D50]/10 shadow-xl flex items-center justify-center overflow-hidden">
+		<section class="flex flex-col items-center text-center mb-5">
+			<div class="relative mb-3">
+				<span class="w-20 h-20 bg-white rounded-full border-4 border-[#2F5D50]/10 shadow-md flex items-center justify-center overflow-hidden">
 					<Avatar src={stats.profilePictureUrl} alt="Profilkép" httpsOnly />
 				</span>
 			</div>
 
-			<h1 class="text-3xl font-black text-[#2F5D50] tracking-tight mb-1">{stats.username}</h1>
+			<h1 class="text-2xl font-black text-[#2F5D50] tracking-tight mb-1">{stats.username}</h1>
 
 			{#if !isOwnProfile}
 				<button
 					onclick={toggleFollow}
 					disabled={followLoading}
-					class="mt-2 px-8 py-2 rounded-2xl font-black text-sm transition-all active:scale-95 uppercase tracking-widest {isFollowing ? 'bg-white text-[#8D7462] border-2 border-[#8D7462]/20' : 'bg-[#2F5D50] text-white shadow-lg'}"
+					class="mt-2 min-h-11 px-5 py-2 rounded-xl font-black text-xs transition-all active:scale-95 uppercase tracking-widest {isFollowing ? 'bg-white text-[#8D7462] border-2 border-[#8D7462]/20' : 'bg-[#2F5D50] text-white shadow-lg'}"
 				>
 					{followLoading ? '...' : (isFollowing ? 'Kikövetés' : 'Követés')}
 				</button>
 			{/if}
 		</section>
 
-		<section class="bg-white/60 backdrop-blur-sm p-6 rounded-3xl border border-[#2F5D50]/5 shadow-sm mb-8 relative overflow-hidden">
+		<section class="bg-white/60 backdrop-blur-sm p-4 rounded-2xl border border-[#2F5D50]/5 shadow-sm mb-5 relative overflow-hidden">
 			<span aria-hidden="true" class="absolute top-0 left-0 w-1 h-full bg-[#8D7462]"></span>
-			<h2 class="label-city mb-2">Bemutatkozás</h2>
-			<p class="text-[#2F5D50] font-medium italic leading-relaxed">
+			<h2 class="mb-2 text-xs font-bold uppercase tracking-wide text-city-brown">Bemutatkozás</h2>
+			<p class="text-[#2F5D50] text-sm font-medium italic leading-relaxed">
 				{stats.profileDescription || "Leírás..."}
 			</p>
 		</section>
 
-		<section aria-labelledby="points-heading" class="bg-white/80 p-6 rounded-3xl border border-[#2F5D50]/10 shadow-sm mb-8">
-			<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-				<h2 id="points-heading" class="text-lg font-black text-[#2F5D50]">{formatPoints(level)}. szint</h2>
+		<section aria-labelledby="points-heading" class="bg-white/80 p-4 rounded-2xl border border-[#2F5D50]/10 shadow-sm mb-5">
+			<div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+				<h2 id="points-heading" class="text-base font-black text-[#2F5D50]">{formatPoints(level)}. szint</h2>
 				<p class="text-2xl font-black text-[#2F5D50]">{formatPoints(points)} <span class="text-sm font-bold">pont</span></p>
 			</div>
 			<div
@@ -187,14 +187,14 @@
 				aria-valuemin={nextPointGoal - pointStep}
 				aria-valuemax={nextPointGoal}
 				aria-valuenow={points}
-				class="h-3 rounded-full bg-[#2F5D50]/10 overflow-hidden"
+				class="h-2 rounded-full bg-[#2F5D50]/10 overflow-hidden"
 			>
 				<div class="h-full rounded-full bg-[#2F5D50]" style:width={`${pointProgress}%`}></div>
 			</div>
 		</section>
 
-		<nav class="space-y-3">
-			<h2 class="label-city ml-2 mb-4">Statisztikák</h2>
+		<nav class="space-y-2">
+			<h2 class="ml-1 mb-3 text-xs font-bold uppercase tracking-wide text-city-brown">Statisztikák</h2>
 			{#each [
 				{ label: 'Lejátszott kalandok', key: 'completed-adventure', count: stats.completedCount, color: 'bg-city-brown/90' },
 				{ label: 'Saját kalandok', key: 'created', count: stats.ownedCount, color: 'bg-city-brown/90' },
@@ -208,11 +208,11 @@
 					href={isOwnProfile
     			 		? `/profile/list/${item.key}`
      					: `/profile/list/${item.key}?username=${encodeURIComponent(stats.username)}`}
-					class="flex items-center justify-between p-5 rounded-2xl border border-[#2F5D50]/5 shadow-sm transition-all active:scale-[0.98] {item.color === 'bg-white' ? 'bg-white/80' : item.color + ' text-white'}"
+					class="flex items-center justify-between min-h-12 px-4 py-2 rounded-xl border border-[#2F5D50]/5 shadow-sm transition-all active:scale-[0.98] {item.color === 'bg-white' ? 'bg-white/80' : item.color + ' text-white'}"
 				>
 					<span class="font-bold uppercase tracking-wider text-sm {item.color === 'bg-white' ? 'text-[#2F5D50]' : 'text-[#F5F2EA]'}">{item.label}</span>
 					<span class="flex items-center gap-3">
-						<span class="text-2xl font-black">{item.count || 0}</span>
+						<span class="text-lg font-black">{item.count || 0}</span>
 						<ChevronRightOutline class="w-5 h-5 opacity-40" />
 					</span>
 				</a>
@@ -220,7 +220,7 @@
 			{#if isOwnProfile}
 				<a
 					href="/profile/list/likes"
-					class="flex items-center justify-between rounded-2xl border border-[#2F5D50]/5 bg-city-brown/90 p-5 text-[#F5F2EA] shadow-sm transition-all active:scale-[0.98]"
+					class="flex items-center justify-between rounded-2xl border border-[#2F5D50]/5 bg-city-brown/90 min-h-12 px-4 py-2 text-[#F5F2EA] shadow-sm transition-all active:scale-[0.98]"
 				>
 					<span class="text-sm font-bold uppercase tracking-wider">Kedvelések</span>
 					<ChevronRightOutline class="size-5 opacity-40" aria-hidden="true" />
@@ -229,9 +229,3 @@
 		</nav>
 	{/if}
 </section>
-
-<style>
-    .label-city {
-        @apply text-[10px] font-black uppercase tracking-[0.2em] text-[#2F5D50] opacity-40;
-    }
-</style>

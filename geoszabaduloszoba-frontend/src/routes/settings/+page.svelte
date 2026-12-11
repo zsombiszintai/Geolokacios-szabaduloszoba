@@ -575,21 +575,21 @@
 	});
 </script>
 
-<section class="min-h-screen bg-[#F5F2EA] font-josefin pb-24 px-6 pt-6">
+<section class="bg-[#F5F2EA] font-josefin px-4 pt-4 sm:px-6">
 	<BackButton label="Vissza a profilra" boxed />
 
-	<header class="mb-8">
-		<h2 class="text-3xl font-black text-[#2F5D50] leading-none uppercase tracking-tighter">
+	<header class="mb-6">
+		<h2 class="text-2xl font-black text-[#2F5D50] leading-none uppercase tracking-tighter">
 			Beállítások
 		</h2>
-		<span aria-hidden="true" class="block w-12 h-1.5 bg-[#8D7462] mt-4 rounded-full"></span>
+		<span aria-hidden="true" class="block w-10 h-1 bg-[#8D7462] mt-2 rounded-full"></span>
 	</header>
 
-	<div class="max-w-md mx-auto space-y-6">
+	<div class="max-w-md mx-auto space-y-4">
 
-		<section class="bg-white p-8 rounded-[40px] shadow-sm border border-[#2F5D50]/5 flex flex-col items-center">
+		<section class="bg-white p-5 rounded-3xl shadow-sm border border-[#2F5D50]/5 flex flex-col items-center">
 			<div class="relative group">
-				<div class="w-32 h-32 rounded-full overflow-hidden border-4 border-[#F5F2EA] shadow-lg rotate-3 group-hover:rotate-0 transition-transform duration-500">
+				<div class="w-24 h-24 rounded-full overflow-hidden border-4 border-[#F5F2EA] shadow-lg rotate-3 group-hover:rotate-0 transition-transform duration-500">
 					{#if profile}
 						<Avatar src={profile.profilePictureUrl} alt="Profilkép" httpsOnly />
 					{:else}
@@ -597,7 +597,7 @@
 					{/if}
 				</div>
 
-				<label class="absolute -bottom-2 -right-2 bg-[#2F5D50] text-white p-3 rounded-3xl shadow-xl cursor-pointer hover:scale-110 active:scale-90 transition-all border-4 border-white">
+				<label class="absolute -bottom-2 -right-2 bg-[#2F5D50] text-white p-2.5 rounded-3xl shadow-xl cursor-pointer hover:scale-110 active:scale-90 transition-all border-4 border-white">
 					<CameraPhotoOutline class="w-5 h-5" />
 					<input
 						type="file"
@@ -616,28 +616,28 @@
 				{/if}
 			</div>
 
-			<p class="mt-6 text-[10px] font-black text-[#8D7462] uppercase tracking-[0.2em]">Profilkép módosítása</p>
+			<p class="mt-4 text-[10px] font-black text-[#8D7462] uppercase tracking-[0.2em]">Profilkép módosítása</p>
 		</section>
 
-		<section class="bg-white p-6 rounded-[40px] shadow-sm border border-[#2F5D50]/5 space-y-5">
+		<section class="bg-white p-4 rounded-3xl shadow-sm border border-[#2F5D50]/5 space-y-3">
 			<fieldset class="min-w-0">
-				<label for="profile-description" class="block text-[11px] font-black text-[#8D7462] uppercase tracking-widest mb-3 ml-2">Bemutatkozás</label>
+				<label for="profile-description" class="block text-[11px] font-black text-[#8D7462] uppercase tracking-widest mb-2 ml-1">Bemutatkozás</label>
 				<textarea id="profile-description"
 					bind:value={description}
 					rows="4"
-					class="w-full p-5 rounded-[24px] bg-[#F5F2EA]/50 border-2 border-transparent focus:border-[#2F5D50]/20 focus:bg-white outline-none transition-all resize-none text-[#2F5D50] font-medium"
+					class="w-full p-3 rounded-2xl bg-[#F5F2EA]/50 border-2 border-transparent focus:border-[#2F5D50]/20 focus:bg-white outline-none transition-all resize-none text-[#2F5D50] font-medium"
 					placeholder="Írj magadról néhány szót..."
 				></textarea>
 			</fieldset>
 
 			<button
-				class="w-full bg-[#2F5D50] text-[#F5F2EA] py-4 rounded-[20px] font-black uppercase tracking-widest shadow-lg shadow-[#2F5D50]/20 hover:bg-[#1e3d34] active:scale-[0.97] transition-all flex items-center justify-center gap-2"
+				class="w-full bg-[#2F5D50] text-[#F5F2EA] min-h-11 px-3 py-2 rounded-xl text-sm font-black uppercase tracking-wider shadow-sm shadow-[#2F5D50]/20 hover:bg-[#1e3d34] active:scale-[0.97] transition-all flex items-center justify-center gap-2"
 				onclick={handleSaveDescription}
 			>
 				Változtatások mentése
 			</button>
 		</section>
-		<section class="bg-white p-6 rounded-[40px] shadow-sm space-y-4 text-[#2F5D50]" aria-labelledby="email-heading">
+		<section class="bg-white p-4 rounded-3xl shadow-sm space-y-4 text-[#2F5D50]" aria-labelledby="email-heading">
 			<h3 id="email-heading" class="font-black uppercase tracking-widest">E-mail-megerősítés</h3>
 			{#if account}
 				<p class="break-all">{account.email || 'Nincs megadott e-mail-cím'}</p>
@@ -655,7 +655,7 @@
 			{#if accountNotice}<p role="status">{accountNotice}</p>{/if}
 		</section>
 
-		<section class="bg-white p-6 rounded-[40px] shadow-sm border border-red-200 space-y-4" aria-labelledby="delete-heading">
+		<section class="bg-white p-4 rounded-3xl shadow-sm border border-red-200 space-y-4" aria-labelledby="delete-heading">
 			<h3 id="delete-heading" class="font-black uppercase tracking-widest text-red-800">Fiók törlése</h3>
 			<p class="text-[#8D7462]">A fiókod törlődik. A közzétett kalandjaid és véleményeid „Törölt felhasználó” néven megmaradnak.</p>
 			<button type="button" onclick={() => { confirmation = ''; deletionError = ''; deleteDialog.showModal(); }}
@@ -665,7 +665,7 @@
 	{#if message.text}
 		<div
 			transition:fly={{ y: 20, duration: 500 }}
-			class="fixed bottom-20 left-6 right-6 flex justify-center z-50"
+			class="fixed bottom-14 sm:bottom-20 left-6 right-6 flex justify-center z-50"
 		>
 			<div class="px-6 py-3 rounded-2xl shadow-2xl font-black uppercase tracking-widest text-[10px] flex items-center gap-3
           {message.type === 'success' ? 'bg-[#2F5D50]/90 text-white' : 'bg-[#8D7462] text-white'}">

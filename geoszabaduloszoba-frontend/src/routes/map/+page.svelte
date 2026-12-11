@@ -322,13 +322,13 @@
 
 <div class="fixed inset-0 w-full h-full flex flex-col overflow-hidden bg-[#F5F2EA]">
 
-	<section class="absolute top-20 left-0 right-0 px-6 z-[1100] pointer-events-none">
+	<section class="absolute top-14 sm:top-20 left-0 right-0 px-4 sm:px-6 z-[1100] pointer-events-none">
 		<form
 			onsubmit={handleSearch}
-			class="max-w-md mx-auto w-full pointer-events-auto bg-white/80 rounded-xl border-b-4 border-[#2F5D50]/20 transition-all duration-300 ease-in-out flex flex-col overflow-hidden focus-within:border-[#2F5D50]"
-			style="height: {isExpanded ? 'auto' : '48px'}; max-height: 500px;"
+			class="max-w-md mx-auto w-full pointer-events-auto bg-white/80 rounded-xl border-b-4 border-[#2F5D50]/20 transition-all duration-300 ease-in-out flex flex-col max-h-[min(500px,calc(100dvh-7rem))] overflow-hidden focus-within:border-[#2F5D50]"
+			style="height: {isExpanded ? 'auto' : '48px'}; "
 		>
-			<span class="flex items-center px-4 h-12 shrink-0 gap-3">
+			<span class="flex items-center px-3 h-11 shrink-0 gap-2">
 				<SearchOutline width="20" height="20" class="opacity-40" color="#2F5D50" aria-hidden="true" />
 
 				<input
@@ -336,7 +336,7 @@
 					bind:value={searchQuery}
 					onfocus={() => isExpanded = true}
 					placeholder="Keresés..."
-					class="flex-1 bg-transparent border-none outline-none text-[#2F5D50] py-2 font-bold placeholder:text-[#2F5D50]/40 [&::-webkit-search-cancel-button]:hidden"
+					class="min-w-0 flex-1 text-sm bg-transparent border-none outline-none text-[#2F5D50] py-2 font-bold placeholder:text-[#2F5D50]/40 [&::-webkit-search-cancel-button]:hidden"
 				/>
 
 				{#if searchQuery}
@@ -350,12 +350,12 @@
 			</span>
 
 			{#if isExpanded}
-				<nav class="mx-4 flex shrink-0 gap-2 overflow-x-auto border-t border-[#2F5D50]/10 px-2 py-3 no-scrollbar">
+				<nav class="mx-3 flex shrink-0 gap-1.5 overflow-x-auto border-t border-[#2F5D50]/10 px-1 py-1.5 no-scrollbar">
 					{#each ['adventure', 'user', 'list'] as type}
 						<button
 							type="button"
 							onclick={() => { searchType = type; }}
-							class="px-4 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all
+							class="min-h-9 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all
                 {searchType === type ? 'bg-[#2F5D50] text-white' : 'bg-[#2F5D50]/10 text-[#2F5D50]'}"
 						>
 							{type === 'adventure' ? 'Kaland' : type === 'user' ? 'Játékos' : 'Lista'}
@@ -380,10 +380,10 @@
 									<button
 										type="button"
 										onclick={() => handleResultClick(res)}
-										class="w-full text-left px-4 py-3 hover:bg-white/60 border-b border-[#2F5D50]/5 flex justify-between items-center group transition-colors"
+										class="w-full min-h-11 text-left px-3 py-2 hover:bg-white/60 border-b border-[#2F5D50]/5 flex justify-between items-center group transition-colors"
 									>
 										<span class="block">
-											<span class="block font-black text-[#2F5D50] group-hover:text-black">{res.title}</span>
+											<span class="block text-sm font-black text-[#2F5D50] group-hover:text-black">{res.title}</span>
 											<span class="text-[11px] font-medium text-[#2F5D50]/60">
                     {res.description || (res.distanceInMeters ? `${res.distanceInMeters} m • ${res.averageTime} perc` : "")}
                   </span>

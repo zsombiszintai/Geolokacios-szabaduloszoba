@@ -98,20 +98,20 @@
 	<title>{titles[type] || 'Lista'} | CityScape</title>
 </svelte:head>
 
-<section class="min-h-screen bg-[#F5F2EA] font-josefin pb-24 px-6 pt-6">
+<section class="bg-[#F5F2EA] font-josefin px-4 pt-4 sm:px-6">
 	<BackButton label="Vissza a profilra" boxed />
 
-	<header class="mb-8">
-		<h2 class="text-3xl font-black text-[#2F5D50] leading-none uppercase tracking-tighter">
+	<header class="mb-5">
+		<h2 class="text-2xl font-black text-[#2F5D50] leading-none uppercase tracking-tighter">
 			{titles[type] || 'Lista'}
 		</h2>
-		<span aria-hidden="true" class="block w-12 h-1.5 bg-[#8D7462] mt-4 rounded-full"></span>
+		<span aria-hidden="true" class="block w-10 h-1 bg-[#8D7462] mt-2 rounded-full"></span>
 	</header>
 
 	{#if type === 'likes'}
 		<LikedItems />
 	{:else}
-	<div class="space-y-4">
+	<div class="space-y-2.5">
 		{#if loading}
 			<div class="text-center py-20">
 				<p class="text-[#2F5D50] opacity-40 font-bold animate-pulse uppercase tracking-widest text-xs">Adatok gyűjtése...</p>
@@ -134,11 +134,11 @@
 			</div>
 		{:else}
 			{#each items as item}
-				<article class="bg-white p-5 rounded-3xl shadow-sm border border-[#2F5D50]/5 transition-all active:scale-[0.98]">
+				<article class="bg-white p-3 rounded-2xl shadow-sm border border-[#2F5D50]/5 transition-all active:scale-[0.98]">
 					{#if type === 'lists'}
 						<a href={`/list/${item.id}`} class="flex items-center gap-4 text-left">
 							<div class="flex-1 min-w-0">
-								<h3 class="font-black text-[#2F5D50] text-xl leading-tight">{item.title}</h3>
+								<h3 class="font-black text-[#2F5D50] text-base leading-tight">{item.title}</h3>
 								{#if item.description}
 									<p class="mt-2 text-sm text-[#8D7462] line-clamp-2">{item.description}</p>
 								{/if}
@@ -151,11 +151,11 @@
 							class="flex items-center gap-4 w-full text-left"
 							onclick={() => goto(`/profile/user/${item.username}`)}
 						>
-							<span class="w-14 h-14 bg-[#8D7462]/10 rounded-full flex items-center justify-center overflow-hidden border-2 border-[#F5F2EA]">
+							<span class="w-11 h-11 shrink-0 bg-[#8D7462]/10 rounded-full flex items-center justify-center overflow-hidden border-2 border-[#F5F2EA]">
 								<Avatar src={item.profilePictureUrl} alt="avatar" />
 							</span>
 							<span class="flex-1">
-								<span class="font-black text-[#2F5D50] text-lg block">{item.username}</span>
+								<span class="font-black text-[#2F5D50] text-sm block break-all">{item.username}</span>
 								<span class="text-xs text-[#8D7462] font-medium line-clamp-1 italic">
                   {item.description || 'Leírás...'}
                 </span>
@@ -163,9 +163,9 @@
 							<ChevronRightOutline class="w-5 h-5 text-[#2F5D50] opacity-20" />
 						</button>
 					{:else}
-						<div class="flex flex-col gap-3">
+						<div class="flex flex-col gap-1.5">
 							<header class="flex justify-between items-start">
-								<h3 class="font-black text-[#2F5D50] text-xl leading-tight flex-1 mr-4">{item.title}</h3>
+								<h3 class="font-black text-[#2F5D50] text-base leading-tight flex-1 mr-4">{item.title}</h3>
 								{#if item.difficulty}
                   <span class="text-[10px] font-black px-2.5 py-1 bg-[#775D4D] text-[#F5F2EA] rounded-lg uppercase tracking-tighter shadow-sm">
                     {translateDifficulty(item.difficulty)}

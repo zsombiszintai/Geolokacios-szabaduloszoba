@@ -169,7 +169,7 @@
 			{/if}
 		</section>
 
-		<section class="bg-white/60 backdrop-blur-sm p-5 rounded-2xl border border-[#2F5D50]/5 shadow-sm mb-5 relative overflow-hidden">
+		<section class="bg-white/60 backdrop-blur-sm p-6 rounded-2xl border border-[#2F5D50]/5 shadow-sm mb-5 relative overflow-hidden">
 			<span aria-hidden="true" class="absolute top-0 left-0 w-1 h-full bg-[#8D7462]"></span>
 			<h2 class="mb-2 text-xs font-bold uppercase tracking-wide text-city-brown">Bemutatkozás</h2>
 			<p class="text-[#2F5D50] text-sm font-medium italic leading-relaxed">
@@ -177,7 +177,7 @@
 			</p>
 		</section>
 
-		<section aria-labelledby="points-heading" class="bg-white/80 p-5 rounded-2xl border border-[#2F5D50]/10 shadow-sm mb-5">
+		<section aria-labelledby="points-heading" class="bg-white/80 p-6 rounded-2xl border border-[#2F5D50]/10 shadow-sm mb-5">
 			<div class="flex flex-wrap items-center justify-between gap-3 mb-2">
 				<h2 id="points-heading" class="text-base font-black text-[#2F5D50]">{formatPoints(level)}. szint</h2>
 				<p class="text-2xl font-black text-[#2F5D50]">{formatPoints(points)} <span class="text-sm font-bold">pont</span></p>
@@ -208,7 +208,7 @@
 					href={isOwnProfile
     			 		? `/profile/list/${item.key}`
      					: `/profile/list/${item.key}?username=${encodeURIComponent(stats.username)}`}
-					class="flex items-center justify-between min-h-[3.25rem] px-4 py-2 rounded-xl border border-[#2F5D50]/5 shadow-sm transition-all active:scale-[0.98] {item.color === 'bg-white' ? 'bg-white/80' : item.color + ' text-white'}"
+					class="flex items-center justify-between min-h-14 px-5 py-3 rounded-xl border border-[#2F5D50]/5 shadow-sm transition-all active:scale-[0.98] {item.color === 'bg-white' ? 'bg-white/80' : item.color + ' text-white'}"
 				>
 					<span class="font-bold uppercase tracking-wider text-sm {item.color === 'bg-white' ? 'text-[#2F5D50]' : 'text-[#F5F2EA]'}">{item.label}</span>
 					<span class="flex items-center gap-3">
@@ -220,7 +220,7 @@
 			{#if isOwnProfile}
 				<a
 					href="/profile/list/likes"
-					class="flex items-center justify-between rounded-2xl border border-[#2F5D50]/5 bg-city-brown/90 min-h-[3.25rem] px-4 py-2 text-[#F5F2EA] shadow-sm transition-all active:scale-[0.98]"
+					class="flex items-center justify-between rounded-2xl border border-[#2F5D50]/5 bg-city-brown/90 min-h-14 px-5 py-3 text-[#F5F2EA] shadow-sm transition-all active:scale-[0.98]"
 				>
 					<span class="text-sm font-bold uppercase tracking-wider">Kedvelések</span>
 					<ChevronRightOutline class="size-5 opacity-40" aria-hidden="true" />

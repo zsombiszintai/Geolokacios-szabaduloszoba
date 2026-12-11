@@ -19,7 +19,7 @@
 	{#if reviews && reviews.length > 0}
 		<div class="space-y-4">
 			{#each reviews as review}
-				<article class="bg-city-brown p-5 rounded-2xl shadow-sm border border-[#2F5D50]/5">
+				<article class="bg-city-brown px-5 py-6 rounded-2xl shadow-sm border border-[#2F5D50]/5">
 					<header class="flex justify-between items-start mb-3">
 						<div class="flex items-center gap-3">
 							<span class="block p-2 rounded-xl">

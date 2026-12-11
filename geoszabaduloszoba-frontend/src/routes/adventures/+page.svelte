@@ -212,7 +212,7 @@
 					<p class="text-center py-10 italic opacity-50">Nincs talált kaland.</p>
 				{:else}
 					{#each filteredAdventures as adventure}
-						<article class="bg-city-brown/90 px-3 py-1 rounded-xl shadow-sm border border-[#2F5D50]/5 grid grid-cols-[minmax(0,1fr)_44px_132px] items-center gap-2">
+						<article class="bg-city-brown/90 px-3 py-3 rounded-xl shadow-sm border border-[#2F5D50]/5 grid grid-cols-[minmax(0,1fr)_44px_132px] items-center gap-2">
 						<header class="min-w-0">
 							<p class="text-sm font-bold truncate text-city-cream" title={adventure.title}>
 								{adventure.title}
@@ -289,7 +289,7 @@
 					<p class="text-center py-10 italic opacity-50">Nincs létrehozott listád.</p>
 				{:else}
 					{#each filteredLists as list}
-						<article class="bg-city-green px-3 py-2 rounded-xl shadow-sm border border-[#2F5D50]/10 flex items-center justify-between gap-4">
+						<article class="bg-city-green px-3 py-3 rounded-xl shadow-sm border border-[#2F5D50]/10 flex items-center justify-between gap-4">
 							<header class="flex-1 min-w-0">
 								<h3 class="font-bold text-city-cream text-sm truncate">{list.title}</h3>
 								<span class="flex gap-1 mt-1">

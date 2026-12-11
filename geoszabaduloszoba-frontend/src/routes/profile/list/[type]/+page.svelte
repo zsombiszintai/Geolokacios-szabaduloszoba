@@ -134,7 +134,7 @@
 			</div>
 		{:else}
 			{#each items as item}
-				<article class="bg-white p-4 rounded-2xl shadow-sm border border-[#2F5D50]/5 transition-all active:scale-[0.98]">
+				<article class="bg-white p-5 rounded-2xl shadow-sm border border-[#2F5D50]/5 transition-all active:scale-[0.98]">
 					{#if type === 'lists'}
 						<a href={`/list/${item.id}`} class="flex items-center gap-4 text-left">
 							<div class="flex-1 min-w-0">
@@ -163,7 +163,7 @@
 							<ChevronRightOutline class="w-5 h-5 text-[#2F5D50] opacity-20" />
 						</button>
 					{:else}
-						<div class="flex flex-col gap-1.5">
+						<div class="flex flex-col gap-2">
 							<header class="flex justify-between items-start">
 								<h3 class="font-black text-[#2F5D50] text-base leading-tight flex-1 mr-4">{item.title}</h3>
 								{#if item.difficulty}

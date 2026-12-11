@@ -208,7 +208,7 @@
 
 <section class="flex flex-col items-center min-h-screen pt-6 pb-24 px-4 bg-[#F5F2EA] font-josefin">
 
-    <section class="w-full max-w-md mx-auto mb-10">
+    <section class="w-full max-w-lg mx-auto mb-10">
         <header class="flex justify-between items-end mb-4 px-2">
             <button
               onclick={() => goto(`/map`)}
@@ -219,7 +219,7 @@
         </header>
 
         <div class="relative w-full rounded-[1.5rem] overflow-hidden shadow-2xl border-8 border-city-cream group">
-            <div bind:this={mapElement} class="h-72 w-full z-10 cursor-pointer"></div>
+            <div bind:this={mapElement} class="h-80 w-full z-10 cursor-pointer"></div>
 
             <span aria-hidden="true" class="absolute inset-0 pointer-events-none ring-1 ring-inset ring-black/5"></span>
 
@@ -255,7 +255,7 @@
         </div>
     </section>
 
-    <section class="w-full max-w-md mx-auto">
+    <section class="w-full max-w-lg mx-auto">
         <h2 class="label-city mb-4 ml-2">Új kalandok a közeledben</h2>
 
         <header class="grid grid-cols-[2fr_1fr_1fr] px-5 mb-3 text-[10px] font-black text-[#2F5D50] opacity-40 uppercase tracking-[0.2em]">
@@ -272,7 +272,7 @@
             {/if}
             {#each adventures as adventure (adventure.id)}
                 <button
-                  class="grid grid-cols-[2fr_1fr_1fr] w-full items-center bg-[#8D7462]/90 p-5 rounded-3xl shadow-xl transition-all active:scale-[0.98] text-left border border-white/10"
+                  class="grid grid-cols-[2fr_1fr_1fr] w-full items-center bg-[#8D7462]/90 px-5 py-6 rounded-3xl shadow-xl transition-all active:scale-[0.98] text-left border border-white/10"
                   onclick={() => goto(`/adventures/${adventure.id}`)}
                 >
                     <span class="block overflow-hidden">

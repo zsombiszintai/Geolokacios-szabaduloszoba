@@ -102,7 +102,7 @@
     {#if showNavbar}
         <header class="fixed top-0 left-0 w-full h-12 sm:h-16 bg-[#2F5D50] text-[#F5F2EA] flex items-center justify-between px-4 sm:px-6 z-50 shadow-sm">
             <a aria-label="Beállítások" href="/settings" class="flex size-11 items-center justify-center">
-                <UserSettingsOutline class="w-5 h-5 sm:w-7 sm:h-7 cursor-pointer" />
+                <UserSettingsOutline class="size-[1.375rem] sm:size-7 cursor-pointer" />
             </a>
             <h1 class="text-lg sm:text-2xl font-bold tracking-[0.2em] font-josefin">CityScape</h1>
             <span class="flex items-center gap-1 sm:gap-3">
@@ -112,7 +112,7 @@
                    class="flex min-h-11 min-w-11 items-center justify-center hover:text-red-400 transition-colors"
                    title="Kijelentkezés"
                  >
-                     <ArrowRightToBracketOutline class="w-5 h-5 sm:w-7 sm:h-7" />
+                     <ArrowRightToBracketOutline class="size-[1.375rem] sm:size-7" />
                  </button>
             </span>
         </header>
@@ -126,23 +126,23 @@
         <nav class="fixed bottom-0 left-0 w-full h-12 sm:h-16 bg-[#2F5D50] border-t border-white/10 z-50 flex items-center justify-around sm:px-2">
             
             <a aria-label="Kezdőlap" href="/dashboard" class="flex flex-col items-center justify-center w-full h-full transition-colors">
-                <HomeOutline class="w-5 h-5 sm:w-7 sm:h-7 {activePath === '/dashboard' ? 'text-white' : 'text-white/50'}" />
+                <HomeOutline class="size-[1.375rem] sm:size-7 {activePath === '/dashboard' ? 'text-white' : 'text-white/50'}" />
             </a>
             
             <a aria-label="Térkép" href="/map" class="flex flex-col items-center justify-center w-full h-full border-l border-white/10">
-                <MapPinSolid class="w-5 h-5 sm:w-7 sm:h-7 {activePath === '/map' ? 'text-white' : 'text-white/50'}" />
+                <MapPinSolid class="size-[1.375rem] sm:size-7 {activePath === '/map' ? 'text-white' : 'text-white/50'}" />
             </a>
             
             <a aria-label="Kalandjaim" href="/adventures" class="flex flex-col items-center justify-center w-full h-full border-l border-white/10">
-                <PlusOutline class="w-5 h-5 sm:w-7 sm:h-7 {activePath.startsWith('/adventures') ? 'text-white' : 'text-white/50'}" />
+                <PlusOutline class="size-[1.375rem] sm:size-7 {activePath.startsWith('/adventures') ? 'text-white' : 'text-white/50'}" />
             </a>
             
             <a aria-label="Teljesített kalandok" href="/completed-adventures" class="flex flex-col items-center justify-center w-full h-full border-l border-white/10">
-                <StarOutline class="w-5 h-5 sm:w-7 sm:h-7 text-white/50" />
+                <StarOutline class="size-[1.375rem] sm:size-7 text-white/50" />
             </a>
             
             <a aria-label="Játék folytatása" href="/play" class="flex flex-col items-center justify-center w-full h-full border-l border-white/10">
-                <PlayOutline class="w-5 h-5 sm:w-7 sm:h-7 text-white/50" />
+                <PlayOutline class="size-[1.375rem] sm:size-7 text-white/50" />
             </a>
 
             <a aria-label="Profil" href="/profile/user/{auth.username || 'me'}"
@@ -151,7 +151,7 @@
                     src={profilePictureUrl}
                     alt=""
                     httpsOnly
-                    class="h-5 w-5 sm:h-7 sm:w-7 rounded-full object-cover ring-2 {activePath.startsWith('/profile') ? 'ring-white' : 'ring-white/30'}"
+                    class="size-[1.375rem] sm:size-7 rounded-full object-cover ring-2 {activePath.startsWith('/profile') ? 'ring-white' : 'ring-white/30'}"
                 />
             </a>
 

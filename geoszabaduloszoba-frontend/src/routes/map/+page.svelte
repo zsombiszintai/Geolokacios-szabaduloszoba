@@ -325,10 +325,10 @@
 	<section class="absolute top-14 sm:top-20 left-0 right-0 px-4 sm:px-6 z-[1100] pointer-events-none">
 		<form
 			onsubmit={handleSearch}
-			class="max-w-md mx-auto w-full pointer-events-auto bg-white/80 rounded-xl border-b-4 border-[#2F5D50]/20 transition-all duration-300 ease-in-out flex flex-col max-h-[min(500px,calc(100dvh-7rem))] overflow-hidden focus-within:border-[#2F5D50]"
-			style="height: {isExpanded ? 'auto' : '48px'}; "
+			class="max-w-lg mx-auto w-full pointer-events-auto bg-white/80 rounded-xl border-b-4 border-[#2F5D50]/20 transition-all duration-300 ease-in-out flex flex-col max-h-[min(500px,calc(100dvh-7rem))] overflow-hidden focus-within:border-[#2F5D50]"
+			style="height: {isExpanded ? 'auto' : 'calc(3rem + 4px)'}; "
 		>
-			<span class="flex items-center px-3 h-11 shrink-0 gap-2">
+			<span class="flex items-center px-4 h-12 shrink-0 gap-2">
 				<SearchOutline width="20" height="20" class="opacity-40" color="#2F5D50" aria-hidden="true" />
 
 				<input
@@ -380,7 +380,7 @@
 									<button
 										type="button"
 										onclick={() => handleResultClick(res)}
-										class="w-full min-h-11 text-left px-3 py-2 hover:bg-white/60 border-b border-[#2F5D50]/5 flex justify-between items-center group transition-colors"
+										class="w-full min-h-12 text-left px-4 py-3 hover:bg-white/60 border-b border-[#2F5D50]/5 flex justify-between items-center group transition-colors"
 									>
 										<span class="block">
 											<span class="block text-sm font-black text-[#2F5D50] group-hover:text-black">{res.title}</span>
@@ -455,7 +455,7 @@
     }
 
     :global(.city-popup) {
-        padding: 1.375rem;
+        padding: 1.5rem;
         font-family: 'Josefin Sans', sans-serif;
         text-align: center;
     }

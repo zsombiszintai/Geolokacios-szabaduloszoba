@@ -388,21 +388,21 @@
 				</hgroup>
 
 				<div class="grid grid-cols-2 gap-4">
-					<section class="col-span-2 min-w-0 bg-white/60 p-4 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
+					<section class="col-span-2 min-w-0 bg-white/60 px-4 py-5 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
 						<h2 class="label-city mb-1">Átlagos értékelés</h2>
 						<p class="font-bold text-[#2F5D50] flex items-center gap-2">
 							<StarSolid class="w-5 h-5 text-yellow-500" />
 							{adventure.averageRating > 0 ? `${Number(adventure.averageRating).toLocaleString('hu-HU', { maximumFractionDigits: 1 })} / 5` : '-'}
 						</p>
 					</section>
-					<section class="min-w-0 bg-white/60 p-4 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
+					<section class="min-w-0 bg-white/60 px-4 py-5 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
 						<h2 class="label-city mb-1">Időtartam</h2>
 						<p class="font-bold text-[#2F5D50]">
 							{adventure.averageTime}
 						</p>
 					</section>
 
-					<section class="min-w-0 bg-white/60 p-4 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
+					<section class="min-w-0 bg-white/60 px-4 py-5 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
 						<h2 class="label-city mb-1">Kaland hossza</h2>
 						<p class="font-bold text-[#2F5D50]">
 							{adventure.distanceInMeters == null
@@ -413,14 +413,14 @@
 						</p>
 					</section>
 
-					<section class="min-w-0 bg-white/60 p-4 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
+					<section class="min-w-0 bg-white/60 px-4 py-5 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
 						<h2 class="label-city mb-1">Nehézség</h2>
 						<p class="font-black {getDifficultyColor(adventure.difficulty)} uppercase tracking-tighter break-words">
 							{translateDifficulty(adventure.difficulty)}
 						</p>
 					</section>
 
-					<section class="min-w-0 bg-white/60 p-4 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
+					<section class="min-w-0 bg-white/60 px-4 py-5 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
 						<h2 class="label-city mb-1">Készítő</h2>
 
 						<span class="flex items-center gap-2 min-w-0">
@@ -462,7 +462,7 @@
 
 			<button
 				type="button"
-				class="w-full bg-[#2F5D50] text-white px-4 py-3 rounded-xl font-black text-sm shadow-lg active:scale-[0.97] transition-all uppercase tracking-wider disabled:opacity-50"
+				class="w-full bg-[#2F5D50] text-white px-4 py-4 rounded-xl font-black text-sm shadow-lg active:scale-[0.97] transition-all uppercase tracking-wider disabled:opacity-50"
 				onclick={startAdventure}
 				disabled={isStarting}
 			>

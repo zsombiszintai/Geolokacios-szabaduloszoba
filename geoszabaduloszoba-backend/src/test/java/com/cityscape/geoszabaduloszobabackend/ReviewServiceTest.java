@@ -1,6 +1,7 @@
 package com.cityscape.geoszabaduloszobabackend;
 
 import com.cityscape.geoszabaduloszobabackend.api.mapper.ApiMapper;
+import com.cityscape.geoszabaduloszobabackend.service.KeycloakAdminService;
 import com.cityscape.geoszabaduloszobabackend.model.domain.AdventureDetails;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
 import com.cityscape.geoszabaduloszobabackend.model.enums.NotificationType;
@@ -61,13 +62,17 @@ class ReviewServiceTest {
         assertThat(notifications.countByRecipient_IdAndReadAtIsNullAndDismissedAtIsNull(user.getId())).isZero();
         assertThat(reviews.findByAdventureIdAndUserIdOrderByIdDesc(adventure.getId(), user.getId()).get(0).getId()).isEqualTo(reviewId);
 
-        var mapper = new ApiMapper(new ObjectMapper());
+        var keycloak = mock(KeycloakAdminService.class);
+        when(keycloak.getUsername("active")).thenReturn("active-reviewer");
+        when(keycloak.getUsername(UserEntity.DELETED_SUBJECT)).thenCallRealMethod();
+        var mapper = new ApiMapper(new ObjectMapper(), keycloak);
         var statistics = new AdventurePageStatistics();
         statistics.setAverageRating(4.5);
         var dto = mapper.toDto(new AdventureDetails(statistics, List.of(),
                 reviews.findByAdventureId(adventure.getId()), UserEntity.DELETED_NAME, null));
         assertThat(dto.getAverageRating()).isEqualTo(4.5);
-        assertThat(dto.getReviews()).anySatisfy(review -> assertThat(review.authorName()).isEqualTo(UserEntity.DELETED_NAME));
+        assertThat(dto.getReviews()).extracting(review -> review.authorName())
+                .containsExactlyInAnyOrder("active-reviewer", UserEntity.DELETED_NAME);
         assertThatThrownBy(() -> service.saveReview(adventure.getId(), rating(6)))
                 .isInstanceOf(ResponseStatusException.class);
     }

@@ -26,7 +26,7 @@
 								<UserCircleSolid class="w-6 h-6 text-city-cream" />
 							</span>
 							<span class="flex flex-col">
-								<span class="font-bold text-city-cream text-sm">{review.authorName || 'Törölt felhasználó'}</span>
+								<span class="font-bold text-city-cream text-sm">{review.authorName || 'Ismeretlen szerző'}</span>
 								<span class="text-[10px] font-bold text-city-cream opacity-60 uppercase">
 									{new Date(review.reviewedAt).toLocaleDateString('hu-HU')}
 								</span>

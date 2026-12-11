@@ -6,6 +6,7 @@ import com.cityscape.geoszabaduloszobabackend.model.dto.PageDTO;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
 import com.cityscape.geoszabaduloszobabackend.model.enums.Difficulty;
 import com.cityscape.geoszabaduloszobabackend.model.view.AdventurePageStatistics;
+import com.cityscape.geoszabaduloszobabackend.service.KeycloakAdminService;
 import com.cityscape.geoszabaduloszobabackend.service.SearchPagination;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -14,10 +15,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 class ApiContractTest {
     private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
-    private final ApiMapper mapper = new ApiMapper(json);
+    private final ApiMapper mapper = new ApiMapper(json, mock(KeycloakAdminService.class));
 
     @Test
     void detailMappingPreservesDefaultsTimeAndInvalidStationFallback() {

@@ -4,11 +4,13 @@ import com.cityscape.geoszabaduloszobabackend.model.dto.*;
 import com.cityscape.geoszabaduloszobabackend.model.domain.*;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
 import com.cityscape.geoszabaduloszobabackend.model.enums.Difficulty;
+import com.cityscape.geoszabaduloszobabackend.service.KeycloakAdminService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +21,7 @@ import java.util.stream.IntStream;
 public class ApiMapper {
     private static final ObjectReader STATION_CONTENT_READER = new ObjectMapper().readerFor(StationContent.class);
     private final ObjectMapper objectMapper;
+    private final KeycloakAdminService keycloakAdminService;
 
     public AdventureEntity toEntity(AdventureCreateDTO dto) {
         if (dto == null) {
@@ -96,7 +99,18 @@ public class ApiMapper {
     public ReviewDTO toDto(ReviewEntity review) {
         return new ReviewDTO(review.getId(), review.getAdventure().getId(), review.getAdventure().getTitle(),
                 review.getRating(), review.getReviewText(), review.getReviewedAt(),
-                UserEntity.DELETED_NAME);
+                resolveReviewAuthorName(review.getUser()));
+    }
+
+    private String resolveReviewAuthorName(UserEntity author) {
+        if (author == null || author.getKeycloakSub() == null || author.getKeycloakSub().isBlank()) {
+            return null;
+        }
+        try {
+            return keycloakAdminService.getUsername(author.getKeycloakSub());
+        } catch (ResponseStatusException exception) {
+            return null;
+        }
     }
 
     public ReviewEntity toReviewEntity(ReviewDTO source) {

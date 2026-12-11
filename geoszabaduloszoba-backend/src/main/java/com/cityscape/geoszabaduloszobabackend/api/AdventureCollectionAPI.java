@@ -1,7 +1,6 @@
 package com.cityscape.geoszabaduloszobabackend.api;
 
 import com.cityscape.geoszabaduloszobabackend.model.dto.ListDetailsDTO;
-import com.cityscape.geoszabaduloszobabackend.model.entity.ListEntity;
 import com.cityscape.geoszabaduloszobabackend.service.ListService;
 import com.cityscape.geoszabaduloszobabackend.api.mapper.ApiMapper;
 import com.cityscape.geoszabaduloszobabackend.model.dto.AdventureCollectionDTO;
@@ -24,8 +23,8 @@ public class AdventureCollectionAPI {
     }
 
     @PostMapping
-    public ListEntity createList(@RequestBody ListCreateRequest req) {
-        return listService.createList(req.title, req.description, req.adventureIds);
+    public AdventureCollectionDTO createList(@RequestBody ListCreateRequest req) {
+        return apiMapper.toDto(listService.createList(req.title, req.description, req.adventureIds));
     }
 
     @PostMapping("/{listId}/adventures/{adventureId}")

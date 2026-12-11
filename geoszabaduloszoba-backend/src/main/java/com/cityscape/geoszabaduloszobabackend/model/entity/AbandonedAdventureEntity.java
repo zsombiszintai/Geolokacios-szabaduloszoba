@@ -3,6 +3,7 @@ package com.cityscape.geoszabaduloszobabackend.model.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -23,6 +24,7 @@ public class AbandonedAdventureEntity {
     private AdventureEntity adventure;
 
     private LocalDateTime startedAt = LocalDateTime.now();
+    private Instant lastSavedAt;
     private LocalDateTime clockStartedAt;
     private Boolean clockPaused;
 

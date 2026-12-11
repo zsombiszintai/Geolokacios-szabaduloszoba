@@ -1,5 +1,7 @@
 package com.cityscape.geoszabaduloszobabackend.model.dto;
 
+import java.time.Instant;
+
 public record AbandonedAdventureDTO(
         Long sessionId,
         Long adventureId,
@@ -8,5 +10,6 @@ public record AbandonedAdventureDTO(
         Integer lastStationSeq,
         Integer elapsedSec,
         Double distanceTravelled,
-        Integer points
+        Integer points,
+        Instant lastSavedAt
 ) {}

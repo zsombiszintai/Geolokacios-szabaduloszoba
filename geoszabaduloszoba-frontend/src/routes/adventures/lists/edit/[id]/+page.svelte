@@ -136,7 +136,7 @@
 	});
 </script>
 
-<section class="flex flex-col p-6 pt-6 min-h-screen bg-[#F5F2EA]">
+<section class="flex flex-col p-6 pt-6 pb-28 min-h-screen bg-[#F5F2EA]">
 
 	<nav class="fixed top-[64px] left-0 w-full z-[55] px-4 py-2 bg-[#F5F2EA]/80 backdrop-blur-sm mb-8">
 		<button
@@ -232,9 +232,9 @@
 			</div>
 		</section>
 
-		<footer class="mt-auto pt-10">
+		<footer class="fixed bottom-0 left-0 w-full p-6 bg-gradient-to-t from-[#F5F2EA] via-[#F5F2EA] to-transparent z-[100]">
 			<button
-				class="btn-primary w-full shadow-2xl"
+				class="w-full bg-[#2F5D50] text-white py-5 rounded-[2rem] font-black uppercase tracking-[0.2em] shadow-2xl active:scale-95 transition-all disabled:opacity-30"
 				onclick={handleUpdate}
 				disabled={!title || selectedAdventures.length === 0}
 			>

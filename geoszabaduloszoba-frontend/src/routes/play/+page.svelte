@@ -10,7 +10,13 @@
 		adventureId: number;
 		title: string;
 		lastStationSeq: number | null;
+		lastSavedAt?: string | null;
 	};
+
+	const saveDateFormat = new Intl.DateTimeFormat('hu-HU', {
+		dateStyle: 'medium',
+		timeStyle: 'short'
+	});
 
 	let abandonedAdventures = $state<AbandonedSave[]>([]);
 	let loading = $state(true);
@@ -127,6 +133,14 @@
 
 						<p class="text-sm text-[#F5F2EA] opacity-80 mb-6 font-medium text-left">
 							{item.lastStationSeq}. állomásnál tartasz
+							<span class="mt-1 block">
+								Utolsó mentés:
+								{#if item.lastSavedAt}
+									<time datetime={item.lastSavedAt}>{saveDateFormat.format(new Date(item.lastSavedAt))}</time>
+								{:else}
+									ismeretlen
+								{/if}
+							</span>
 						</p>
 
 						<div class="flex w-full items-center gap-3">

@@ -121,7 +121,7 @@ public class ApiMapper {
         var session = source.session();
         return new AbandonedAdventureDTO(session.getId(), session.getAdventure().getId(), session.getAdventure().getTitle(),
                 session.getLastStationId(), source.lastStationSequence(), session.getElapsedSec(),
-                session.getDistanceTravelled(), session.getPoints());
+                session.getDistanceTravelled(), session.getPoints(), session.getLastSavedAt());
     }
 
     public CompletedAdventureDTO toDto(CompletedAdventure source) {

@@ -40,12 +40,14 @@ class ProfileServiceTest {
         profiles.getListByType("creator", "rated");
         profiles.getListByType("creator", "reviewed");
 
-        verify(completed).findAllByUserKeycloakSubAndAdventureStatus("creator-sub", "PUBLIC");
         verify(reviews).findAllByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull("creator-sub", "PUBLIC");
         verify(reviews).findAllByUserKeycloakSubAndAdventureStatus("creator-sub", "PUBLIC");
 
         when(users.getCurrentUserId()).thenReturn("creator-sub");
 
         assertEquals(List.of(published), profiles.getListByType(null, "created"));
+        profiles.getListByType(null, "completed-adventure");
+        verify(completed, org.mockito.Mockito.times(2))
+                .findAllByUserKeycloakSubAndAdventureStatus("creator-sub", "PUBLIC");
     }
 }

@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -175,6 +176,7 @@ public class GameService {
         session.setDistanceTravelled(update.distanceInMeters());
         session.setSaveVersion(version(session) + 1);
         session.setLastSaveRequestId(update.requestId());
+        session.setLastSavedAt(Instant.now());
         return station;
     }
 

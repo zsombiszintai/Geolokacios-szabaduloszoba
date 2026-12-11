@@ -55,7 +55,6 @@ public class ProfileService {
         );
         String sub = keycloakUser.getId();
         if (!sub.equals(userService.getCurrentUserId())) {
-            profile.setCompletedCount(completedRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
             profile.setRatedCount(reviewRepository.countByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull(sub, PUBLIC));
             profile.setReviewsCount(reviewRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
         }
@@ -103,9 +102,8 @@ public class ProfileService {
         return switch (type) {
             case "lists" -> listRepository.findAllByCreatorKeycloakSub(targetSub);
 
-            case "completed-adventure" -> (ownProfile
-                    ? completedRepository.findAllByUserKeycloakSub(targetSub)
-                    : completedRepository.findAllByUserKeycloakSubAndAdventureStatus(targetSub, PUBLIC)).stream()
+            case "completed-adventure" -> completedRepository
+                    .findAllByUserKeycloakSubAndAdventureStatus(targetSub, PUBLIC).stream()
                     .map(CompletedAdventureEntity::getAdventure)
                     .toList();
 

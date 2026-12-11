@@ -21,6 +21,17 @@
 
 	const query = $derived(page.url.searchParams.get('q')?.trim() ?? '');
 	const type = $derived(parseType(page.url.searchParams.get('type')));
+	const nameOrders = [
+		{ value: 'default', label: 'Alapértelmezett' },
+		{ value: 'name-asc', label: 'Név szerint A–Z' },
+		{ value: 'name-desc', label: 'Név szerint Z–A' }
+	];
+	const orderOptions = $derived(type === 'adventure' ? [
+		...nameOrders,
+		{ value: 'rating', label: 'Legjobb értékelés' },
+		{ value: 'route-distance', label: 'Legrövidebb útvonal' }
+	] : nameOrders);
+	const order = $derived(orderOptions.find(({ value }) => value === page.url.searchParams.get('order'))?.value ?? 'default');
 	const difficulty = $derived(page.url.searchParams.get('difficulty') ?? '');
 	const advancedFields = ['minRating', 'maxDistanceKm', 'maxDurationMinutes'] as const;
 	const advancedValues = $derived(advancedFields.map((field) => page.url.searchParams.get(field) ?? ''));
@@ -49,6 +60,7 @@
 			type: draftType
 		});
 		const selectedDifficulty = fields.get('difficulty');
+		if (draftType === type && order !== 'default') params.set('order', order);
 		if (draftType === 'adventure' && selectedDifficulty) {
 			params.set('difficulty', String(selectedDifficulty));
 		}
@@ -70,6 +82,15 @@
 		const params = new URLSearchParams(page.url.searchParams);
 		params.set('page', String(index));
 		return '/search?' + params.toString();
+	}
+
+	function changeOrder(event: Event) {
+		const params = new URLSearchParams(page.url.searchParams);
+		const value = (event.currentTarget as HTMLSelectElement).value;
+		params.delete('page');
+		if (value === 'default') params.delete('order');
+		else params.set('order', value);
+		void goto('/search?' + params.toString(), { noScroll: true, keepFocus: true });
 	}
 
 	function resultHref(result: Result, resultType: SearchType) {
@@ -102,6 +123,7 @@
 			'https://api.zsomborszintai.com');
 		url.searchParams.set(isAdventure ? 'query' : 'q', query);
 		url.searchParams.set('page', String(pageIndex));
+		if (order !== 'default') url.searchParams.set('order', order);
 		if (!isAdventure) url.searchParams.set('type', type);
 		if (isAdventure && difficulties.includes(difficulty)) {
 			url.searchParams.set('difficulty', difficulty);
@@ -208,7 +230,18 @@
 			{#if results.content.length === 0}
 				<p role="status">Nincs találat ezen az oldalon.</p>
 			{:else}
-				<p role="status" class="mb-3 text-sm font-bold">{results.totalElements} találat</p>
+				<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+					<p role="status" class="text-sm font-bold">{results.totalElements} találat</p>
+					<label class="flex items-center gap-2 text-sm font-bold">
+						Rendezés
+						<select value={order} onchange={changeOrder}
+							class="rounded-xl border border-[#2F5D50]/20 bg-white px-3 py-2 font-medium">
+							{#each orderOptions as option (option.value)}
+								<option value={option.value}>{option.label}</option>
+							{/each}
+						</select>
+					</label>
+				</div>
 				<ul class="grid gap-2">
 					{#each results.content as result (result.id)}
 						<li>

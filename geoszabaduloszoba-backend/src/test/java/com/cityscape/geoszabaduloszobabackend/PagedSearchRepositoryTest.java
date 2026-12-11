@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.data.domain.Sort;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -87,6 +88,27 @@ class PagedSearchRepositoryTest {
         assertThat(page.getTotalElements()).isEqualTo(1);
         assertThat(page.getContent()).extracting(result -> result.getAdventure().getId()).containsExactly(match.getId());
         assertThat(page.getContent().get(0).getAverageDuration()).isEqualTo(3_600.0);
+    }
+
+    @Test
+    void sortsAdventuresBeforeSelectingTheFirstPage() {
+        station(adventure("Unrated", "PUBLIC"), 1, 47.0, 19.0);
+        adventureWithStats("zebra", 4.0, 1000, 1800);
+        adventureWithStats("alpha", 5.0, 2000, 1800);
+        entities.flush();
+        entities.clear();
+
+        assertFirstTitle(Sort.by(Sort.Order.desc("ratingOrder")), "alpha");
+        assertFirstTitle(Sort.by("missingDistance", "totalDistance"), "zebra");
+        assertFirstTitle(Sort.by(Sort.Order.asc("title").ignoreCase()), "alpha");
+    }
+
+    private void assertFirstTitle(Sort sort, String title) {
+        var page = repository.searchPublicWithLocation("", null, null, null, null,
+                SearchPagination.request(0, 1).withSort(sort.and(Sort.by("id"))));
+        assertThat(page.getTotalElements()).isEqualTo(3);
+        assertThat(page.getContent()).singleElement()
+                .satisfies(match -> assertThat(match.getAdventure().getTitle()).isEqualTo(title));
     }
 
     private AdventureEntity adventureWithStats(String title, double rating, double distance, int duration) {

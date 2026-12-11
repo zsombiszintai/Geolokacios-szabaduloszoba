@@ -70,7 +70,10 @@ public interface AdventureRepository extends JpaRepository<AdventureEntity, Long
           )
         """;
 
-    @Query(value = "select adventure as adventure, " + AVERAGE_DURATION + " as averageDuration " + SEARCH_CONDITIONS,
+    @Query(value = "select adventure as adventure, " + AVERAGE_DURATION + " as averageDuration, "
+            + "coalesce(adventure.averageRating, 0.0) as ratingOrder, "
+            + "case when coalesce(adventure.totalDistance, 0.0) <= 0 then 1 else 0 end as missingDistance "
+            + SEARCH_CONDITIONS,
            countQuery = "select count(adventure) " + SEARCH_CONDITIONS)
     Page<SearchMatch> searchPublicWithLocation(@Param("query") String query,
                                                     @Param("difficulty") Difficulty difficulty,

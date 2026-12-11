@@ -8,8 +8,10 @@ import com.cityscape.geoszabaduloszobabackend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -68,17 +70,29 @@ public class SearchService {
 
 
     @Transactional(readOnly = true)
-    public Page<SearchResult> searchPage(String query, String type, Double lat, Double lon, int page, int size) {
+    public Page<SearchResult> searchPage(String query, String type, Double lat, Double lon, int page, int size,
+                                         String order) {
         var pageable = SearchPagination.request(page, size);
         if (query == null || query.isBlank() || type == null || type.isBlank()) return Page.empty(pageable);
         String term = query.trim().toLowerCase(Locale.ROOT);
         return switch (type.trim().toUpperCase(Locale.ROOT)) {
-            case "ADVENTURE" -> adventureService.searchNearbyPage(term, lat, lon, page, size, AdventureSearchFilters.NONE)
+            case "ADVENTURE" -> adventureService.searchNearbyPage(term, lat, lon, page, size, AdventureSearchFilters.NONE, order)
                     .map(adventure -> SearchResult.builder().id(adventure.id()).title(adventure.title())
                             .lat(adventure.advLat()).lon(adventure.advLon()).type("ADVENTURE").build());
-            case "LIST" -> listRepository.findByTitleContainingIgnoreCase(term, pageable)
+            case "LIST" -> listRepository.findByTitleContainingIgnoreCase(term, pageable.withSort(
+                            SearchPagination.alphabetical(order, "title").and(pageable.getSort())))
                     .map(list -> SearchResult.builder().id(list.getId()).title(list.getTitle()).type("LIST").build());
             case "USER" -> {
+                if ("name-asc".equals(order) || "name-desc".equals(order)) {
+                    var byName = Comparator.comparing(SearchResult::getTitle, String.CASE_INSENSITIVE_ORDER);
+                    if ("name-desc".equals(order)) byName = byName.reversed();
+                    var matches = searchUsers(term).stream()
+                            .sorted(byName.thenComparing(SearchResult::getId))
+                            .toList();
+                    int from = (int) Math.min(pageable.getOffset(), matches.size());
+                    int to = Math.min(from + pageable.getPageSize(), matches.size());
+                    yield new PageImpl<>(matches.subList(from, to), pageable, matches.size());
+                }
                 // Preserve the existing Keycloak search limit and local-profile eligibility.
                 var users = keycloakAdminService.searchByUsername(term);
                 if (users.isEmpty()) yield Page.empty(pageable);

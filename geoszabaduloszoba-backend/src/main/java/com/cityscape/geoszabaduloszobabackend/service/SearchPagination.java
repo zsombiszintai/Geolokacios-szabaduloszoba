@@ -15,4 +15,12 @@ public final class SearchPagination {
         }
         return PageRequest.of(page, size, Sort.by("id"));
     }
+
+    static Sort alphabetical(String order, String property) {
+        return switch (order) {
+            case "name-asc" -> Sort.by(Sort.Order.asc(property).ignoreCase());
+            case "name-desc" -> Sort.by(Sort.Order.desc(property).ignoreCase());
+            default -> Sort.unsorted();
+        };
+    }
 }

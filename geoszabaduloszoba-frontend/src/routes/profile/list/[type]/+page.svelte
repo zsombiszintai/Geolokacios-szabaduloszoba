@@ -179,7 +179,7 @@
 								</span>
 							{/if}
 							<button
-								onclick={() => goto(`/adventures/${item.id}`)}
+								onclick={() => goto(`/adventures/${type === 'rated' ? item.adventureId : item.id}`)}
 								class="mt-2 text-[11px] font-black text-[#8D7462] uppercase tracking-widest flex items-center gap-1 group"
 							>
 								Részletek megnyitása <ChevronRightOutline class="w-3 h-3 group-hover:translate-x-1 transition-transform" />

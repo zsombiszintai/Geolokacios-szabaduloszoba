@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -270,8 +271,14 @@ public class AdventureService{
 
     @Transactional(readOnly = true)
     public Page<NearbyAdventureResult> searchNearbyPage(String query, Double lat, Double lon,
-                                                        int page, int size, AdventureSearchFilters filters) {
+                                                        int page, int size, AdventureSearchFilters filters, String order) {
         var pageable = SearchPagination.request(page, size);
+        var sort = switch (order) {
+            case "rating" -> Sort.by(Sort.Order.desc("ratingOrder"));
+            case "route-distance" -> Sort.by("missingDistance", "totalDistance");
+            default -> SearchPagination.alphabetical(order, "title");
+        };
+        pageable = pageable.withSort(sort.and(pageable.getSort()));
         String term = query == null ? "" : query.trim();
         // Match Spring Data's literal substring semantics for '%' and '_'.
         term = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");

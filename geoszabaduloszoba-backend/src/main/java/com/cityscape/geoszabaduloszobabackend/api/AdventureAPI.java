@@ -65,13 +65,15 @@ public class AdventureAPI {
             @RequestParam(required = false) Difficulty difficulty,
             @RequestParam(required = false) Double minRating,
             @RequestParam(required = false) Double maxDistanceMeters,
-            @RequestParam(required = false) Integer maxDurationSeconds) {
+            @RequestParam(required = false) Integer maxDurationSeconds,
+            @RequestParam(defaultValue = "default") String order) {
         if ((minRating != null && (!Double.isFinite(minRating) || minRating < 1 || minRating > 5))
                 || (maxDistanceMeters != null && (!Double.isFinite(maxDistanceMeters) || maxDistanceMeters <= 0))
                 || (maxDurationSeconds != null && maxDurationSeconds <= 0)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Érvénytelen keresési szűrő.");
         }
         var filters = new AdventureSearchFilters(difficulty, minRating, maxDistanceMeters, maxDurationSeconds);
-        return PageDTO.from(adventureService.searchNearbyPage(query, lat, lon, page, size, filters).map(apiMapper::toDto));
+        return PageDTO.from(adventureService.searchNearbyPage(query, lat, lon, page, size, filters, order)
+                .map(apiMapper::toDto));
     }
 }

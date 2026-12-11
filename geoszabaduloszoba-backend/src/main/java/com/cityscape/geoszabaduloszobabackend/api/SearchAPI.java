@@ -33,7 +33,8 @@ public class SearchAPI {
             @RequestParam(value = "lat", required = false) Double lat,
             @RequestParam(value = "lon", required = false) Double lon,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return PageDTO.from(searchService.searchPage(query, type, lat, lon, page, size).map(apiMapper::toDto));
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "default") String order) {
+        return PageDTO.from(searchService.searchPage(query, type, lat, lon, page, size, order).map(apiMapper::toDto));
     }
 }

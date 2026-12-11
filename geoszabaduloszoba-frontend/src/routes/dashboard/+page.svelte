@@ -210,10 +210,6 @@
 
     <section class="w-full max-w-md mx-auto mb-10">
         <header class="flex justify-between items-end mb-4 px-2">
-            <hgroup>
-                <h1 class="text-3xl font-black text-[#2F5D50] uppercase tracking-tight leading-none">Térkép</h1>
-                <span aria-hidden="true" class="block w-8 h-1 bg-[#8D7462] mt-2 rounded-full"></span>
-            </hgroup>
             <button
               onclick={() => goto(`/map`)}
               class="flex items-center gap-1 text-[10px] font-black text-[#8D7462] uppercase tracking-widest bg-white py-2 px-4 rounded-xl shadow-sm border border-[#2F5D50]/5 active:scale-95 transition-all"

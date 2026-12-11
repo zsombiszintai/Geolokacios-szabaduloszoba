@@ -172,11 +172,10 @@
 
 	<footer class="mt-16 text-left pb-10">
 		<button
-			onclick={() => goto('/adventures')}
+			onclick={() => goto('/search?q=&type=adventure')}
 			class="group flex items-center gap-2 text-[#2F5D50] text-xs font-black uppercase tracking-widest"
 		>
 			<span class="border-b-2 border-[#2F5D50] pb-1">Összes kaland</span>
-			<span class="group-hover:translate-x-1 transition-transform">→</span>
 		</button>
 	</footer>
 

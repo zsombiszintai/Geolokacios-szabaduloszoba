@@ -108,7 +108,7 @@
 	<section class="flex flex-col gap-2 mb-6 mt-4">
 		<header class="mb-10 mt-4">
 			<h1 class="text-4xl font-black text-[#2F5D50] uppercase tracking-tight leading-none mb-2">
-				Új Lista<br/>Összeállítása
+				Új Lista
 			</h1>
 			<span aria-hidden="true" class="block w-12 h-1.5 bg-[#8D7462] rounded-full"></span>
 		</header>

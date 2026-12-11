@@ -19,9 +19,4 @@ public interface AbandonedAdventureRepository extends JpaRepository<AbandonedAdv
     Optional<Long> lockSession(@Param("id") Long id);
 
     List<AbandonedAdventureEntity> findAllByUserKeycloakSub(String sub);
-
-    List<AbandonedAdventureEntity> findAllByUserKeycloakSubAndAdventureStatus(String sub, String status);
-
-    long countByUserKeycloakSubAndAdventureStatus(String sub, String status);
-
 }

@@ -18,8 +18,7 @@ public class AdventureReportScheduler {
     private final AdventureReportRepository reports;
     private final AdventureReportService service;
 
-    @Scheduled(initialDelayString = "${cityscape.reports.initial-delay-ms:5000}",
-            fixedDelayString = "${cityscape.reports.fixed-delay-ms:50000}")
+    @Scheduled(initialDelay = 5000, fixedDelay = 50000)
     public void reviewPendingReports() {
         List<AdventureReportRepository.PendingReport> pending =
                 reports.findTop3ByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(AdventureReportEntity.Status.PENDING, Instant.now());

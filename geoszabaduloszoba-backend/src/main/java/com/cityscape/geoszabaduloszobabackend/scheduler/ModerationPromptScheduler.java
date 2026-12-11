@@ -18,8 +18,7 @@ public class ModerationPromptScheduler {
     private final ModerationPromptVersionRepository versions;
     private final ModerationPromptRevisionService revisions;
 
-    @Scheduled(initialDelayString = "${cityscape.moderation.prompt-initial-delay-ms:10000}",
-            fixedDelayString = "${cityscape.moderation.prompt-fixed-delay-ms:60000}")
+    @Scheduled(initialDelay = 10000, fixedDelay = 60000)
     public void processNextRevision() {
         ModerationPromptVersionEntity next = versions.findFirstByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(
                 Status.QUEUED, Instant.now()).orElse(null);

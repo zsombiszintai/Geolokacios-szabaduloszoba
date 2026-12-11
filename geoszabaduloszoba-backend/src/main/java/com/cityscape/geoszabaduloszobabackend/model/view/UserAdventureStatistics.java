@@ -34,7 +34,6 @@ public class UserAdventureStatistics {
     private String profileDescription;
 
     private Long completedCount;
-    private Long abandonedCount;
     private Long ownedCount;
     private Long ratedCount;
     private Long reviewsCount;

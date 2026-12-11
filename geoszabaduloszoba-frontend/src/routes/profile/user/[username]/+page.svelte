@@ -197,7 +197,6 @@
 			<h2 class="label-city ml-2 mb-4">Statisztikák</h2>
 			{#each [
 				{ label: 'Lejátszott kalandok', key: 'completed-adventure', count: stats.completedCount, color: 'bg-city-brown/90' },
-				{ label: 'Félbehagyott kalandok', key: 'abandoned-adventure', count: stats.abandonedCount, color: 'bg-city-brown/90' },
 				{ label: 'Saját kalandok', key: 'created', count: stats.ownedCount, color: 'bg-city-brown/90' },
 				{ label: 'Saját listák', key: 'lists', count: stats.listCount, color: 'bg-city-brown/90' },
 				{ label: 'Értékelt kalandok', key: 'rated', count: stats.ratedCount, color: 'bg-city-brown/90' },

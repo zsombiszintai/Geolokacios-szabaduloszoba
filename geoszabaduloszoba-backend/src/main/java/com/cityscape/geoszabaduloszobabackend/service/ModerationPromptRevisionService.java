@@ -178,7 +178,6 @@ public class ModerationPromptRevisionService {
             if (locked.getStatus() != Status.ACTIVE) {
                 throw new IllegalStateException("A vizsgálat közben megváltozott az aktív prompt");
             }
-            // The unique active slot also arbitrates concurrent activation from the built-in prompt.
             locked.setActiveSlot(null);
             locked.setStatus(Status.SUPERSEDED);
             versions.flush();

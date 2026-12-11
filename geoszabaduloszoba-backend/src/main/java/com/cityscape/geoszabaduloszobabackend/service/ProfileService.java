@@ -1,7 +1,6 @@
 package com.cityscape.geoszabaduloszobabackend.service;
 
 import com.cityscape.geoszabaduloszobabackend.model.entity.AdventureEntity;
-import com.cityscape.geoszabaduloszobabackend.model.entity.AbandonedAdventureEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.CompletedAdventureEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.ReviewEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.UserEntity;
@@ -30,7 +29,6 @@ public class ProfileService {
     private final AdventureRepository adventureRepository;
     private final ListRepository listRepository;
     private final CompletedAdventureRepository completedRepository;
-    private final AbandonedAdventureRepository abandonedRepository;
     private final ReviewRepository reviewRepository;
     private final FollowRepository followRepository;
     private final AvatarStorageService avatarStorageService;
@@ -58,7 +56,6 @@ public class ProfileService {
         String sub = keycloakUser.getId();
         if (!sub.equals(userService.getCurrentUserId())) {
             profile.setCompletedCount(completedRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
-            profile.setAbandonedCount(abandonedRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
             profile.setRatedCount(reviewRepository.countByUserKeycloakSubAndAdventureStatusAndRatingIsNotNull(sub, PUBLIC));
             profile.setReviewsCount(reviewRepository.countByUserKeycloakSubAndAdventureStatus(sub, PUBLIC));
         }
@@ -110,12 +107,6 @@ public class ProfileService {
                     ? completedRepository.findAllByUserKeycloakSub(targetSub)
                     : completedRepository.findAllByUserKeycloakSubAndAdventureStatus(targetSub, PUBLIC)).stream()
                     .map(CompletedAdventureEntity::getAdventure)
-                    .toList();
-
-            case "abandoned-adventure" -> (ownProfile
-                    ? abandonedRepository.findAllByUserKeycloakSub(targetSub)
-                    : abandonedRepository.findAllByUserKeycloakSubAndAdventureStatus(targetSub, PUBLIC)).stream()
-                    .map(AbandonedAdventureEntity::getAdventure)
                     .toList();
 
             case "created" -> adventureRepository.findAllByCreatorKeycloakSubAndStatus(targetSub, PUBLIC);

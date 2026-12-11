@@ -17,7 +17,6 @@
 
 	const titles: Record<string, string> = {
 		'completed-adventure': 'Lejátszott kalandok',
-		'abandoned-adventure': 'Félbehagyott kalandok',
 		'created': 'Saját kalandok',
 		'lists': 'Saját listák',
 		'likes': 'Kedvelések',

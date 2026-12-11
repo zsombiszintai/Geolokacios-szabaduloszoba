@@ -47,7 +47,7 @@ public class LikeService {
 
         List<Long> ids = likes.stream().map(LikeEntity::getLikedId).toList();
         List<LikedItemDTO> items = switch (type) {
-            case ADVENTURE -> adventureRepository.findAllById(ids).stream()
+            case ADVENTURE -> adventureRepository.findAllByIdInAndStatus(ids, "PUBLIC").stream()
                     .map(adventure -> new LikedItemDTO(adventure.getId(), adventure.getTitle(), adventure.getDescription()))
                     .toList();
             case LIST -> listRepository.findAllById(ids).stream()

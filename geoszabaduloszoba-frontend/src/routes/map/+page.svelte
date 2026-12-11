@@ -336,7 +336,7 @@
 					bind:value={searchQuery}
 					onfocus={() => isExpanded = true}
 					placeholder="Keresés..."
-					class="min-w-0 flex-1 text-sm bg-transparent border-none outline-none text-[#2F5D50] py-2 font-bold placeholder:text-[#2F5D50]/40 [&::-webkit-search-cancel-button]:hidden"
+					class="min-w-0 flex-1 text-base bg-transparent border-none outline-none text-[#2F5D50] py-2 font-bold placeholder:text-[#2F5D50]/40 [&::-webkit-search-cancel-button]:hidden"
 				/>
 
 				{#if searchQuery}
@@ -355,7 +355,7 @@
 						<button
 							type="button"
 							onclick={() => { searchType = type; }}
-							class="min-h-9 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all
+							class="min-h-9 px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition-all
                 {searchType === type ? 'bg-[#2F5D50] text-white' : 'bg-[#2F5D50]/10 text-[#2F5D50]'}"
 						>
 							{type === 'adventure' ? 'Kaland' : type === 'user' ? 'Játékos' : 'Lista'}
@@ -455,7 +455,7 @@
     }
 
     :global(.city-popup) {
-        padding: 20px;
+        padding: 1.375rem;
         font-family: 'Josefin Sans', sans-serif;
         text-align: center;
     }
@@ -481,7 +481,7 @@
         display: block;
         background: #2F5D50;
         color: white !important;
-        padding: 10px 20px;
+        padding: 0.6875rem 1.25rem;
         border-radius: 12px;
         text-decoration: none;
         font-weight: 900;

@@ -111,7 +111,7 @@
 	{#if type === 'likes'}
 		<LikedItems />
 	{:else}
-	<div class="space-y-2.5">
+	<div class="space-y-3">
 		{#if loading}
 			<div class="text-center py-20">
 				<p class="text-[#2F5D50] opacity-40 font-bold animate-pulse uppercase tracking-widest text-xs">Adatok gyűjtése...</p>
@@ -134,7 +134,7 @@
 			</div>
 		{:else}
 			{#each items as item}
-				<article class="bg-white p-3 rounded-2xl shadow-sm border border-[#2F5D50]/5 transition-all active:scale-[0.98]">
+				<article class="bg-white p-4 rounded-2xl shadow-sm border border-[#2F5D50]/5 transition-all active:scale-[0.98]">
 					{#if type === 'lists'}
 						<a href={`/list/${item.id}`} class="flex items-center gap-4 text-left">
 							<div class="flex-1 min-w-0">
@@ -151,7 +151,7 @@
 							class="flex items-center gap-4 w-full text-left"
 							onclick={() => goto(`/profile/user/${item.username}`)}
 						>
-							<span class="w-11 h-11 shrink-0 bg-[#8D7462]/10 rounded-full flex items-center justify-center overflow-hidden border-2 border-[#F5F2EA]">
+							<span class="w-12 h-12 shrink-0 bg-[#8D7462]/10 rounded-full flex items-center justify-center overflow-hidden border-2 border-[#F5F2EA]">
 								<Avatar src={item.profilePictureUrl} alt="avatar" />
 							</span>
 							<span class="flex-1">

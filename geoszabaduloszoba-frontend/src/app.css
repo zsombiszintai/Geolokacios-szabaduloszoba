@@ -6,6 +6,12 @@
   background-color: #F5F2EA;
 }
 
+@media (width < 640px) {
+  :root {
+    font-size: 106.25%;
+  }
+}
+
   @layer components {
 
       .header-city {

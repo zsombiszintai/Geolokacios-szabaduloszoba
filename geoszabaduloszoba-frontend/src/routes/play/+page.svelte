@@ -87,25 +87,26 @@
 
 <section class="flex flex-col p-6 pt-6 pb-20 min-h-screen bg-[#F5F2EA]">
 
-	<header class="mb-10">
-		<h1 class="text-3xl font-black text-[#2F5D50] uppercase tracking-[0.2em] leading-none mb-2">
-			Félbehagyott<br/>Kalandok
-		</h1>
-		<span aria-hidden="true" class="block w-12 h-1 bg-[#8D7462] mb-4"></span>
-	</header>
-
-	<search class="relative mb-10 max-w-md">
+	<section class="relative mb-6 max-w-md mx-auto">
     <span class="absolute left-4 top-1/2 -translate-y-1/2 opacity-30">
       <SearchOutline width="18" height="18" class="" color="#2F5D50" aria-hidden="true" />
     </span>
 		<input
-			type="text"
-			placeholder="Kaland keresése..."
-			class="w-full h-12 pl-12 pr-4 bg-white/80 rounded-xl border-b-4 border-[#2F5D50]/20 outline-none focus:border-[#2F5D50] transition-all text-[#2F5D50] font-bold"
+			id="adventure-search"
 			bind:value={searchTerm}
+			type="search"
+			placeholder="Keresés..."
+			class="w-full h-11 pl-11 pr-4 text-sm bg-white/80 rounded-2xl border-b-4 border-[#2F5D50]/20 outline-none focus:border-[#2F5D50] transition-all text-[#2F5D50] font-bold shadow-sm"
 		/>
-	</search>
+	</section>
 
+	<header class="mb-4">
+		<h1 class="text-2xl font-black text-[#2F5D50] uppercase tracking-tight leading-none mb-2">
+			Félbehagyott<br/>Kalandok
+		</h1>
+		<span aria-hidden="true" class="block w-10 h-1 bg-[#8D7462] rounded-full"></span>
+	</header>
+	
 	<section class="max-w-md">
 		<h2 class="label-city mb-6">Mentett állások</h2>
 		{#if deleteError}

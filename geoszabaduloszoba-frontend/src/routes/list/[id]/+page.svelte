@@ -22,6 +22,7 @@
 	};
 
 	let list = $state<ListDetails | null>(null);
+	import { reportMissing } from '$lib/missing.svelte';
 	let loading = $state(true);
 	let error = $state('');
 	let retry = $state(0);
@@ -54,11 +55,15 @@
 				}
 			);
 
+			if (signal.aborted) return;
+			if (res.status === 404) {
+				reportMissing('lista');
+				return;
+			}
 			if (!res.ok) {
 				const messages: Record<number, string> = {
 					401: 'A lista megtekintéséhez jelentkezz be újra.',
 					403: 'Nincs jogosultságod a lista megtekintéséhez.',
-					404: 'A lista nem található.'
 				};
 
 				throw new Error(

@@ -17,6 +17,7 @@
 		CheckOutline
 	} from 'flowbite-svelte-icons';
 	import { goto } from '$app/navigation';
+	import { reportMissing } from '$lib/missing.svelte';
 
 	let adventure = $state<any>(null);
 
@@ -150,7 +151,7 @@
 
 			if (page.url.pathname !== pathname) return;
 			if (res.status === 400 || res.status === 404) {
-				await goto('/dashboard', { replaceState: true });
+				reportMissing('kaland');
 				return;
 			}
 			if (res.ok) {

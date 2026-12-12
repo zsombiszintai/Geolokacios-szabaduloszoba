@@ -1,5 +1,7 @@
 <script lang="ts">
     import "../app.css";
+    import { missing } from '$lib/missing.svelte';
+
     import NotificationBell from '$lib/components/NotificationBell.svelte';
     import Avatar from '$lib/components/Avatar.svelte';
     import {
@@ -47,7 +49,14 @@
     const isGame = $derived(activePath === '/game' || activePath === '/game/navigation');
     let lastSettingsExit = $state<URL>();
 
-    afterNavigate(({ from, to }) => {
+    $effect(() => {
+        if (!missing.message) return;
+        const timer = setTimeout(() => missing.message = '', 5000);
+        return () => clearTimeout(timer);
+    });
+
+    afterNavigate(({ from, to, type }) => {
+        missing.canGoBack = !!from && type !== 'popstate' && window.history.length > 1;
         if (from?.url.pathname === '/settings') lastSettingsExit = to?.url;
     });
 
@@ -76,6 +85,12 @@
         goto('/');
     }
 </script>
+
+{#if missing.message}
+    <div role="alert" class="fixed top-5 left-1/2 z-[9999] -translate-x-1/2 rounded-xl bg-city-green px-5 py-3 text-center text-white shadow-lg">
+        {missing.message}
+    </div>
+{/if}
 
 <svelte:head>
     <title>CityScape</title>

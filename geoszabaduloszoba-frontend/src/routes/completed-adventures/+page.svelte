@@ -103,7 +103,7 @@
 			id="adventure-search"
 			bind:value={searchTerm}
 			type="search"
-			placeholder="Keress a kalandjaid között..."
+			placeholder="Keresés..."
 			class="w-full h-11 pl-11 pr-4 text-sm bg-white/80 rounded-2xl border-b-4 border-[#2F5D50]/20 outline-none focus:border-[#2F5D50] transition-all text-[#2F5D50] font-bold shadow-sm"
 		/>
 	</section>

@@ -12,6 +12,7 @@
 	let followLoading = $state(false);
 
 	let profileError = $state('');
+	import { reportMissing } from '$lib/missing.svelte';
 	let profileRequestId = 0;
 	const points = $derived(Math.max(0, Number(stats?.points) || 0));
 	const pointStep = 10;
@@ -65,13 +66,12 @@
 				headers: { Authorization: `Bearer ${token}` }
 			});
 
-			if (!res.ok) {
-				throw new Error(
-					res.status === 404
-						? 'A felhasználó nem található.'
-						: `A profil betöltése sikertelen (HTTP ${res.status}).`
-				);
+			if (requestId !== profileRequestId) return;
+			if (res.status === 404) {
+				reportMissing('felhasználó');
+				return;
 			}
+			if (!res.ok) throw new Error(`A profil betöltése sikertelen (HTTP ${res.status}).`);
 
 			const data = await res.json();
 
@@ -104,6 +104,7 @@
 		untrack(() => {
 			void fetchProfile();
 		});
+		return () => { profileRequestId++; };
 	});
 
 	$effect(() => {

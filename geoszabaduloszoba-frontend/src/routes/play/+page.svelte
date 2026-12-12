@@ -85,9 +85,9 @@
 	onMount(fetchAbandonedAdventures);
 </script>
 
-<section class="flex flex-col p-6 pt-6 pb-20 min-h-screen bg-[#F5F2EA]">
+<section class="flex flex-col px-4 sm:px-6 pt-6 pb-20 min-h-screen bg-[#F5F2EA]">
 
-	<section class="relative mb-6 max-w-md mx-auto">
+	<section class="relative mb-6 w-full max-w-md mx-auto">
     <span class="absolute left-4 top-1/2 -translate-y-1/2 opacity-30">
       <SearchOutline width="18" height="18" class="" color="#2F5D50" aria-hidden="true" />
     </span>

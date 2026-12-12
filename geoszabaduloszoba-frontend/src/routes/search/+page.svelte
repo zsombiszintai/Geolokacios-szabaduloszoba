@@ -152,7 +152,7 @@
 </svelte:head>
 
 <section class="mx-auto max-w-3xl px-6 py-6 text-[#2F5D50]">
-	<BackButton label="Vissza a térképre" boxed />
+	<BackButton label="Vissza a térképre" boxed onclick={() => goto('/map')} />
 	<h1 class="mb-5 mt-3 text-3xl font-black">Keresés</h1>
 
 	{#key JSON.stringify([query, type, difficulty, advancedValues])}

@@ -209,16 +209,14 @@
 <section class="flex flex-col items-center min-h-screen pt-6 pb-24 px-4 bg-[#F5F2EA] font-josefin">
 
     <section class="w-full max-w-lg mx-auto mb-10">
-        <header class="flex justify-between items-end mb-4 px-2">
+        <div class="relative w-full rounded-[1.5rem] overflow-hidden shadow-2xl border-4 border-white group">
             <button
+              type="button"
               onclick={() => goto(`/map`)}
-              class="flex items-center gap-1 text-[10px] font-black text-[#8D7462] uppercase tracking-widest bg-white py-2 px-4 rounded-xl shadow-sm border border-[#2F5D50]/5 active:scale-95 transition-all"
+              class="flex w-full items-center justify-between bg-[#795F50] px-4 py-4 text-left font-bold text-white transition-colors hover:bg-[#684F42] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
             >
-                Teljes nézet <ChevronRightOutline class="w-3 h-3" />
+                Fedezz fel kalandokat <ChevronRightOutline class="w-4 h-4" aria-hidden="true" />
             </button>
-        </header>
-
-        <div class="relative w-full rounded-[1.5rem] overflow-hidden shadow-2xl border-8 border-city-cream group">
             <div bind:this={mapElement} class="h-80 w-full z-10 cursor-pointer"></div>
 
             <span aria-hidden="true" class="absolute inset-0 pointer-events-none ring-1 ring-inset ring-black/5"></span>

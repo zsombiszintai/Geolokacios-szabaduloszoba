@@ -87,7 +87,7 @@
 </script>
 
 {#if missing.message}
-    <div role="alert" class="fixed top-5 left-1/2 z-[9999] -translate-x-1/2 rounded-xl bg-city-green px-5 py-3 text-center text-white shadow-lg">
+    <div role="alert" class="fixed top-6 left-1/2 z-[9999] -translate-x-1/2 rounded-xl bg-red-500 px-4 py-3 text-center text-white shadow-lg">
         {missing.message}
     </div>
 {/if}

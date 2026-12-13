@@ -1,6 +1,6 @@
 cityscape:
   moderation:
-    auto-activate-prompt: ${CITYSCAPE_MODERATION_AUTO_ACTIVATE_PROMPT:false}
+    auto-activate-prompt: ${CITYSCAPE_MODERATION_AUTO_ACTIVATE_PROMPT:true}
     # 0 selects the latest activated version. -1 restores the built-in prompt.
     approved-prompt-version: ${CITYSCAPE_MODERATION_APPROVED_PROMPT_VERSION:0}
 

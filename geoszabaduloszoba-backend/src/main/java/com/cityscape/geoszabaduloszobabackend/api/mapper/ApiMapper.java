@@ -222,14 +222,12 @@ public class ApiMapper {
     }
 
     private String formatTime(Integer totalSeconds) {
-        if (totalSeconds == null || totalSeconds == 0) return "0 s";
+        if (totalSeconds == null || totalSeconds == 0) return "0:00";
         long hours = totalSeconds / 3600;
         long minutes = (totalSeconds % 3600) / 60;
         long seconds = totalSeconds % 60;
-        StringBuilder result = new StringBuilder();
-        if (hours > 0) result.append(hours).append(" h ");
-        if (minutes > 0 || hours > 0) result.append(minutes).append(" m ");
-        if (seconds > 0 || (hours == 0 && minutes == 0)) result.append(seconds).append(" s");
-        return result.toString().trim();
+        return hours > 0
+                ? "%d:%02d:%02d".formatted(hours, minutes, seconds)
+                : "%d:%02d".formatted(minutes, seconds);
     }
 }

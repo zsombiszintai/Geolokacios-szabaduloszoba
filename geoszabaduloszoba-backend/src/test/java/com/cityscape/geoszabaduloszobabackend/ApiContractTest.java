@@ -36,7 +36,7 @@ class ApiContractTest {
         var dto = mapper.toDto(new AdventureDetails(adventure, List.of(playable, finish), List.of(), "creator", null));
         assertThat(dto.isHasStartingStation()).isTrue();
         assertThat(dto.getLikeCount()).isEqualTo(3);
-        assertThat(dto.getAverageTime()).isEqualTo("1 h 1 m 1 s");
+        assertThat(dto.getAverageTime()).isEqualTo("1:01:01");
         assertThat(dto.getAverageRating()).isEqualTo(0.0);
         assertThat(dto.getDifficulty()).isEqualTo("EASY");
         assertThat(dto.getDistanceInMeters()).isEqualTo(125.0);

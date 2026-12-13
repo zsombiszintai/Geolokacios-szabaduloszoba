@@ -11,6 +11,7 @@
 		completedAt: string;
 		distanceTravelled: number;
 		durationSec: number;
+		points: number | null;
 		rating: number | null;
 	}
 
@@ -53,8 +54,8 @@
 	function formatDuration(seconds: number) {
 		const h = Math.floor(seconds / 3600);
 		const m = Math.floor((seconds % 3600) / 60);
-		const s = (seconds - (m * 60));
-		return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+		const s = String(seconds % 60).padStart(2, '0');
+		return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 	}
 
 	async function postReview(e: SubmitEvent) {
@@ -172,7 +173,11 @@
 						</button>
 					</header>
 
-					<div class="flex flex-wrap gap-2 justify-center py-2">
+					<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 py-2">
+						<div class="bg-white/60 px-2 py-2 rounded-full border border-[#2F5D50]/10 flex flex-col items-center min-w-[80px]">
+							<p class="text-[11px] font-bold text-city-brown">Pontszám</p>
+							<p class="text-sm font-black text-[#2F5D50]">{selectedAdv.points ?? '–'}</p>
+						</div>
 							<div class="bg-white/60 px-2 py-2 rounded-full border border-[#2F5D50]/10 flex flex-col items-center min-w-[80px]">
 								<p class="text-[11px] font-bold text-city-brown">Távolság</p>
 								<p class="text-sm font-black text-[#2F5D50]">{formatDistance(selectedAdv.distanceTravelled)} m</p>

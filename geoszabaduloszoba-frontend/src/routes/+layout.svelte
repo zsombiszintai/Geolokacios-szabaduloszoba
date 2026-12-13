@@ -48,6 +48,12 @@
     const showNavbar = $derived(!hideNavbarPaths.includes(activePath));
     const isGame = $derived(activePath === '/game' || activePath === '/game/navigation');
     let lastSettingsExit = $state<URL>();
+    let content = $state<HTMLElement>();
+
+    export const snapshot = {
+        capture: () => content?.scrollTop ?? 0,
+        restore: (top: number) => content?.scrollTo({ top, behavior: 'instant' })
+    };
 
     $effect(() => {
         if (!missing.message) return;
@@ -56,6 +62,9 @@
     });
 
     afterNavigate(({ from, to, type }) => {
+        if (from && type !== 'popstate' && from.url.pathname !== to?.url.pathname && !to?.url.hash) {
+            content?.scrollTo({ top: 0, behavior: 'instant' });
+        }
         missing.canGoBack = !!from && type !== 'popstate' && window.history.length > 1;
         if (from?.url.pathname === '/settings') lastSettingsExit = to?.url;
     });
@@ -112,7 +121,7 @@
 
 {:else if auth.authenticated}
 
-<div class="flex flex-col bg-[#F5F2EA] {isGame ? 'h-dvh overflow-hidden' : 'min-h-screen'}">
+<div class="flex flex-col bg-[#F5F2EA] {showNavbar ? 'fixed inset-0 overflow-hidden' : 'min-h-screen'}">
     
     {#if showNavbar}
         <header inert={isGame} class="app-bar fixed top-0 left-0 w-full h-12 sm:h-16 bg-[#2F5D50] text-[#F5F2EA] flex items-center justify-between px-4 sm:px-6 z-50 shadow-sm">
@@ -133,7 +142,7 @@
         </header>
     {/if}
 
-    <main class="flex-grow w-full {isGame ? 'game-view min-h-0 overflow-hidden' : showNavbar ? 'pt-14 pb-14 sm:pt-20 sm:pb-20' : ''}">
+    <main bind:this={content} class="min-h-0 flex-1 w-full {isGame ? 'game-view overflow-hidden' : showNavbar ? 'page-content overflow-y-auto overscroll-contain pt-14 pb-14 sm:pt-20 sm:pb-20' : ''}">
         {@render children()}
     </main>
 
@@ -178,6 +187,8 @@
 {/if}
 
 <style>
+    :global(body[style*="overflow: hidden"]) .page-content { overflow: hidden; }
+
     header.app-bar[inert] { transform: translateY(calc(-100% - 8px)); }
     nav.app-bar[inert] { transform: translateY(100%); }
 

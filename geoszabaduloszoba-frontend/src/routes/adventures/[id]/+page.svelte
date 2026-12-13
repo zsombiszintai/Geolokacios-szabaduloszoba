@@ -399,7 +399,7 @@
 					<section class="min-w-0 bg-white/60 px-4 py-5 rounded-2xl border border-[#2F5D50]/5 shadow-sm">
 						<h2 class="label-city mb-1">Időtartam</h2>
 						<p class="font-bold text-[#2F5D50]">
-							{adventure.averageTime}
+							{!adventure.averageTime || adventure.averageTime === '0:00' ? '-' : adventure.averageTime}
 						</p>
 					</section>
 

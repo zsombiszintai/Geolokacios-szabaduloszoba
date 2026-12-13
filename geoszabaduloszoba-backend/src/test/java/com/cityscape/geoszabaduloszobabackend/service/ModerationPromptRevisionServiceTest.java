@@ -72,9 +72,41 @@ class ModerationPromptRevisionServiceTest {
         when(ai.evaluate(eq(AiModerationService.instructionsFor(GUIDANCE)), contains("barbakánnál")))
                 .thenReturn(rejection());
         service.process(1L);
+        assertEquals(Status.QUEUED, candidate.getStatus());
+        service.process(1L);
+        assertEquals(Status.QUEUED, candidate.getStatus());
+        service.process(1L);
+        service.process(1L);
 
+        verify(ai, times(3)).requestJson(anyString(), anyString());
+        assertEquals(3, candidate.getAttempts());
         assertEquals(Status.REJECTED, candidate.getStatus());
         assertNull(candidate.getActiveSlot());
+    }
+
+    @Test
+    void revisesFailedControlWithFeedbackAndStopsAfterSuccess() {
+        stubProposal();
+        when(prompts.canActivateAutomatically()).thenReturn(true);
+        String strict = "Minden séta hibás.";
+        when(ai.requestJson(anyString(), anyString())).thenReturn(
+                json.createObjectNode().put("evidence", "rendelj most").put("guidance", strict),
+                json.createObjectNode().put("evidence", "rendelj most").put("guidance", GUIDANCE));
+        when(ai.evaluate(eq(AiModerationService.instructionsFor(strict)), anyString())).thenReturn(rejection());
+
+        service.process(1L);
+        assertEquals(Status.QUEUED, candidate.getStatus());
+        assertNull(candidate.getActiveSlot());
+        service.process(1L);
+        service.process(1L);
+
+        verify(ai, times(2)).requestJson(anyString(), anyString());
+        verify(ai).requestJson(anyString(), argThat(input -> input.contains(strict)
+                && input.contains("barbakánnál") && input.contains("elvárt elfogadás")));
+        verify(ai).evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT);
+        assertEquals(Status.ACTIVE, candidate.getStatus());
+        assertEquals(GUIDANCE, candidate.getGuidance());
+        assertEquals(2, candidate.getAttempts());
     }
 
     @Test
@@ -94,6 +126,7 @@ class ModerationPromptRevisionServiceTest {
 
         assertEquals(Status.ACTIVE, candidate.getStatus());
         assertEquals(1, candidate.getActiveSlot());
+        verify(ai, times(1)).requestJson(anyString(), anyString());
     }
 
     private void stubProposal() {

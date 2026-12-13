@@ -260,9 +260,10 @@
 {#if adventure}
 	<section class="flex flex-col min-h-screen bg-[#F5F2EA] font-josefin p-6 pt-6 pb-28">
 
-		<BackButton />
-
-		<div class="absolute right-6 flex items-center gap-1">
+		<div class="relative mb-4 flex items-center gap-1">
+			<div class="mr-auto shrink-0 [&>button]:mb-0">
+				<BackButton />
+			</div>
 			{#key adventure.id}
 				<LikeButton type="ADVENTURE" likedId={String(adventure.id)} likeCount={adventure.likeCount} />
 				<AdventureReportForm adventureId={adventure.id} />

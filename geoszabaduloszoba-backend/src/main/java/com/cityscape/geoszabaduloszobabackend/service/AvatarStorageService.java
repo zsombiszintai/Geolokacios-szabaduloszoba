@@ -17,6 +17,23 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class AvatarStorageService {
 
+    public String formatAvatarUrl(String urlOrKey) {
+        if (urlOrKey == null
+                || urlOrKey.isBlank()
+                || "/images/default-avatar.png".equals(urlOrKey)
+                || "images/default-avatar.png".equals(urlOrKey)) {
+            return null;
+        }
+
+        if (urlOrKey.startsWith("https://")
+                || urlOrKey.startsWith("http://")) {
+            return urlOrKey;
+        }
+
+        return publicUrl(urlOrKey);
+    }
+
+
     private final MinioClient minioClient;
 
     private final MinioProperties properties;

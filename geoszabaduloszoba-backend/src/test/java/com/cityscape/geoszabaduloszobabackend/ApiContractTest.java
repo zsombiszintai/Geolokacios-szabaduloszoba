@@ -7,6 +7,7 @@ import com.cityscape.geoszabaduloszobabackend.model.entity.*;
 import com.cityscape.geoszabaduloszobabackend.model.enums.Difficulty;
 import com.cityscape.geoszabaduloszobabackend.model.view.AdventurePageStatistics;
 import com.cityscape.geoszabaduloszobabackend.service.KeycloakAdminService;
+import com.cityscape.geoszabaduloszobabackend.service.AvatarStorageService;
 import com.cityscape.geoszabaduloszobabackend.service.SearchPagination;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ import static org.mockito.Mockito.mock;
 
 class ApiContractTest {
     private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
-    private final ApiMapper mapper = new ApiMapper(json, mock(KeycloakAdminService.class));
+    private final ApiMapper mapper = new ApiMapper(json, mock(KeycloakAdminService.class), mock(AvatarStorageService.class));
 
     @Test
     void detailMappingPreservesDefaultsTimeAndInvalidStationFallback() {

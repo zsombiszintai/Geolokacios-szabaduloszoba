@@ -9,5 +9,6 @@ public record ReviewDTO(
         Integer rating,
         String reviewText,
         LocalDate reviewedAt,
-        String authorName
+        String authorName,
+        String authorProfilePictureUrl
 ) {}

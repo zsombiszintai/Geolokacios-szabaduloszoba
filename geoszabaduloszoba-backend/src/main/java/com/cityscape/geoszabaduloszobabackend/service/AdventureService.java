@@ -160,7 +160,7 @@ public class AdventureService{
                 : List.of();
         return new AdventureDetails(adventure, stations,
                 reviewRepository.findByAdventureId(id), resolveCreatorName(adventure.getCreatorSubject()),
-                formatAvatarUrl(adventure.getCreatorPicture()));
+                avatarStorageService.formatAvatarUrl(adventure.getCreatorPicture()));
     }
 
     @Transactional
@@ -434,20 +434,5 @@ public class AdventureService{
         return (int) (R * c);
     }
 
-    private String formatAvatarUrl(String urlOrKey) {
-        if (urlOrKey == null
-                || urlOrKey.isBlank()
-                || "/images/default-avatar.png".equals(urlOrKey)
-                || "images/default-avatar.png".equals(urlOrKey)) {
-            return null;
-        }
-
-        if (urlOrKey.startsWith("https://")
-                || urlOrKey.startsWith("http://")) {
-            return urlOrKey;
-        }
-
-        return avatarStorageService.publicUrl(urlOrKey);
-    }
 
 }

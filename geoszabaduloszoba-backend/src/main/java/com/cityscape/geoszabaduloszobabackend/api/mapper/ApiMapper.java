@@ -5,6 +5,7 @@ import com.cityscape.geoszabaduloszobabackend.model.domain.*;
 import com.cityscape.geoszabaduloszobabackend.model.entity.*;
 import com.cityscape.geoszabaduloszobabackend.model.enums.Difficulty;
 import com.cityscape.geoszabaduloszobabackend.service.KeycloakAdminService;
+import com.cityscape.geoszabaduloszobabackend.service.AvatarStorageService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
@@ -22,6 +23,7 @@ public class ApiMapper {
     private static final ObjectReader STATION_CONTENT_READER = new ObjectMapper().readerFor(StationContent.class);
     private final ObjectMapper objectMapper;
     private final KeycloakAdminService keycloakAdminService;
+    private final AvatarStorageService avatarStorageService;
 
     public AdventureEntity toEntity(AdventureCreateDTO dto) {
         if (dto == null) {
@@ -97,9 +99,13 @@ public class ApiMapper {
     }
 
     public ReviewDTO toDto(ReviewEntity review) {
+        UserEntity author = review.getUser();
+        String authorName = resolveReviewAuthorName(author);
+        String avatar = authorName == null || UserEntity.DELETED_SUBJECT.equals(author.getKeycloakSub())
+                ? null : avatarStorageService.formatAvatarUrl(author.getProfilePictureUrl());
         return new ReviewDTO(review.getId(), review.getAdventure().getId(), review.getAdventure().getTitle(),
                 review.getRating(), review.getReviewText(), review.getReviewedAt(),
-                resolveReviewAuthorName(review.getUser()));
+                authorName, avatar);
     }
 
     private String resolveReviewAuthorName(UserEntity author) {

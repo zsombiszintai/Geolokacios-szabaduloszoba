@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { StarSolid, UserCircleSolid } from 'flowbite-svelte-icons';
+	import { StarSolid } from 'flowbite-svelte-icons';
+	import Avatar from '$lib/components/Avatar.svelte';
 
 	type Review = {
 		authorName: string | null;
+		authorProfilePictureUrl: string | null;
 		reviewedAt: string;
 		rating: number;
 		reviewText: string | null;
@@ -19,12 +21,14 @@
 	{#if reviews && reviews.length > 0}
 		<div class="space-y-4">
 			{#each reviews as review}
-				<article class="bg-city-brown px-5 py-4 rounded-2xl shadow-sm border border-[#2F5D50]/5">
+				<article class="bg-city-brown px-2 py-2 rounded-2xl shadow-sm border border-[#2F5D50]/5">
 					<header class="flex justify-between items-start mb-3">
 						<div class="flex items-center gap-3">
-							<span class="block p-2 rounded-xl">
-								<UserCircleSolid class="w-6 h-6 text-city-cream" />
-							</span>
+							<Avatar
+								src={review.authorProfilePictureUrl}
+								alt=""
+								class="size-10 shrink-0 rounded-full object-cover"
+							/>
 							<span class="flex flex-col">
 								<span class="font-bold text-city-cream text-sm">{review.authorName || 'Ismeretlen szerző'}</span>
 								<span class="text-[10px] font-bold text-city-cream opacity-60 uppercase">

@@ -13,6 +13,7 @@ import java.util.List;
 
 @Repository
 public interface ListRepository extends JpaRepository<ListEntity, Long> {
+    boolean existsByTitle(String title);
 
     @EntityGraph(attributePaths = "adventures")
     List<ListEntity> findAllByCreatorKeycloakSub(String keycloakSub);

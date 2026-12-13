@@ -13,6 +13,7 @@
 	let errorMessage = $state("");
 	let isSearching = $state(false);
 	let loading = $state(true);
+	let saving = $state(false);
 
 	const listId = page.params.id;
 
@@ -39,10 +40,9 @@
 					const advRes = await fetch(`https://api.zsomborszintai.com/api/adventures/${advId}?lat=0&lon=0`, {
 						headers: { 'Authorization': `Bearer ${auth.token}` }
 					});
-					if (advRes.ok) {
-						const advJson = await advRes.json();
-						selectedAdventures = [...selectedAdventures, advJson];
-					}
+					if (!advRes.ok) throw new Error("A lista egyik kalandja nem tölthető be.");
+					const advJson = await advRes.json();
+					selectedAdventures = [...selectedAdventures, advJson];
 				}
 			}
 
@@ -90,6 +90,7 @@
 	}
 
 	async function handleUpdate() {
+		if (saving) return;
 		if (!title.trim()) {
 			errorMessage = "Adj nevet a listának!";
 			return;
@@ -99,16 +100,16 @@
 			return;
 		}
 
+		saving = true;
+		errorMessage = '';
 		try {
-
-			const response = await fetch(`https://api.zsomborszintai.com/lists`, {
-				method: 'POST',
+			const response = await fetch(`https://api.zsomborszintai.com/lists/${listId}`, {
+				method: 'PUT',
 				headers: {
 					'Content-Type': 'application/json',
 					'Authorization': `Bearer ${auth.token}`
 				},
 				body: JSON.stringify({
-					id: listId,
 					title,
 					description,
 					adventureIds: selectedAdventures.map(a => a.id)
@@ -116,13 +117,21 @@
 			});
 
 			if (response.ok) {
-				goto('/adventures');
+				await goto('/adventures');
+			} else if (response.status === 409) {
+				errorMessage = "Ez a listanév már foglalt. Adj másik nevet a listának!";
+			} else if (response.status === 403) {
+				errorMessage = "Csak a saját listádat szerkesztheted.";
+			} else if (response.status === 404) {
+				errorMessage = "A lista vagy egy kiválasztott kaland már nem elérhető.";
 			} else {
 				errorMessage = "Hiba történt a mentés során.";
 			}
 		} catch (err) {
 			console.error("Hálózati hiba:", err);
 			errorMessage = "Nem sikerült elérni a szervert.";
+		} finally {
+			saving = false;
 		}
 	}
 
@@ -164,12 +173,14 @@
 			<input
 				class="input-city-brown"
 				placeholder="Lista neve..."
+				maxlength="50"
 				bind:value={title}
 			/>
 
 			<textarea
 				class="input-city-brown h-24"
 				placeholder="Leírás..."
+				maxlength="500"
 				bind:value={description}
 			></textarea>
 		</section>
@@ -236,7 +247,7 @@
 			<button
 				class="w-full bg-[#2F5D50] text-white py-5 rounded-[2rem] font-black uppercase tracking-[0.2em] shadow-2xl active:scale-95 transition-all disabled:opacity-30"
 				onclick={handleUpdate}
-				disabled={!title || selectedAdventures.length === 0}
+				disabled={saving || !title.trim() || selectedAdventures.length === 0}
 			>
 				Módosítások mentése
 			</button>

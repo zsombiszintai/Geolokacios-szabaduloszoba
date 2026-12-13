@@ -27,6 +27,11 @@ public class AdventureCollectionAPI {
         return apiMapper.toDto(listService.createList(req.title, req.description, req.adventureIds));
     }
 
+    @PutMapping("/{listId}")
+    public AdventureCollectionDTO updateList(@PathVariable Long listId, @RequestBody ListCreateRequest req) {
+        return apiMapper.toDto(listService.updateList(listId, req.title, req.description, req.adventureIds));
+    }
+
     @PostMapping("/{listId}/adventures/{adventureId}")
     public void addAdventureToList(
             @PathVariable Long listId,

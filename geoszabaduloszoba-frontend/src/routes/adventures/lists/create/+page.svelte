@@ -45,7 +45,10 @@
 		selectedAdventures = selectedAdventures.filter(a => a.id !== id);
 	}
 
+	let saving = $state(false);
+
 	async function handleSubmit() {
+		if (saving) return;
 		if (!title.trim()) {
 			errorMessage = "Adj nevet a listának!";
 			return;
@@ -55,6 +58,8 @@
 			return;
 		}
 
+		saving = true;
+		errorMessage = '';
 		try {
 			const response = await fetch('https://api.zsomborszintai.com/lists', {
 				method: 'POST',
@@ -70,13 +75,21 @@
 			});
 
 			if (response.ok) {
-				goto('/adventures');
+				await goto('/adventures');
+			} else if (response.status === 409) {
+				errorMessage = "Ez a listanév már foglalt. Adj másik nevet a listának!";
+			} else if (response.status === 404) {
+				errorMessage = "Egy kiválasztott kaland már nem elérhető. Válaszd ki újra a kalandokat!";
+			} else if (response.status === 400) {
+				errorMessage = "Ellenőrizd a lista nevét, leírását és a kiválasztott kalandokat!";
 			} else {
 				errorMessage = "Hiba történt a mentés során.";
 			}
 		} catch (err) {
 			console.error("Hálózati hiba:", err);
 			errorMessage = "Nem sikerült elérni a szervert.";
+		} finally {
+			saving = false;
 		}
 	}
 
@@ -116,12 +129,14 @@
 		<input
 			class="input-custom"
 			placeholder="Lista neve..."
+			maxlength="50"
 			bind:value={title}
 		/>
 
 		<textarea
 			class="input-custom h-24"
 			placeholder="Leírás..."
+			maxlength="500"
 			bind:value={description}
 		></textarea>
 	</section>
@@ -194,7 +209,7 @@
 		<button
 			class="w-full bg-[#2F5D50] text-white py-5 rounded-[2rem] font-black uppercase tracking-[0.2em] shadow-2xl active:scale-95 transition-all disabled:opacity-30"
 			onclick={handleSubmit}
-			disabled={!title || selectedAdventures.length === 0}
+			disabled={saving || !title.trim() || selectedAdventures.length === 0}
 		>
 			Lista publikálása
 		</button>

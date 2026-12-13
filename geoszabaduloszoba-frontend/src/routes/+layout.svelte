@@ -115,7 +115,7 @@
 <div class="flex flex-col bg-[#F5F2EA] {isGame ? 'h-dvh overflow-hidden' : 'min-h-screen'}">
     
     {#if showNavbar}
-        <header class="fixed top-0 left-0 w-full h-12 sm:h-16 bg-[#2F5D50] text-[#F5F2EA] flex items-center justify-between px-4 sm:px-6 z-50 shadow-sm">
+        <header inert={isGame} class="app-bar fixed top-0 left-0 w-full h-12 sm:h-16 bg-[#2F5D50] text-[#F5F2EA] flex items-center justify-between px-4 sm:px-6 z-50 shadow-sm">
             <a aria-label="Beállítások" href="/settings" class="flex size-11 items-center justify-center">
                 <UserSettingsOutline class="size-[1.375rem] sm:size-7 cursor-pointer" />
             </a>
@@ -133,12 +133,12 @@
         </header>
     {/if}
 
-    <main class="flex-grow w-full {isGame ? 'min-h-0 overflow-hidden' : ''} {showNavbar ? 'pt-14 pb-14 sm:pt-20 sm:pb-20' : ''}">
+    <main class="flex-grow w-full {isGame ? 'game-view min-h-0 overflow-hidden' : showNavbar ? 'pt-14 pb-14 sm:pt-20 sm:pb-20' : ''}">
         {@render children()}
     </main>
 
     {#if showNavbar}
-        <nav class="fixed bottom-0 left-0 w-full h-12 sm:h-16 bg-[#2F5D50] border-t border-white/10 z-50 flex items-center justify-around sm:px-2">
+        <nav inert={isGame} class="app-bar fixed bottom-0 left-0 w-full h-12 sm:h-16 bg-[#2F5D50] border-t border-white/10 z-50 flex items-center justify-around sm:px-2">
             
             <a aria-label="Kezdőlap" href="/dashboard" class="flex flex-col items-center justify-center w-full h-full transition-colors">
                 <HomeOutline class="size-[1.375rem] sm:size-7 {activePath === '/dashboard' ? 'text-white' : 'text-white/50'}" />
@@ -176,3 +176,18 @@
 </div>
 
 {/if}
+
+<style>
+    header.app-bar[inert] { transform: translateY(calc(-100% - 8px)); }
+    nav.app-bar[inert] { transform: translateY(100%); }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .app-bar { transition: transform 550ms cubic-bezier(.4, 0, .2, 1); }
+        .game-view { animation: enter-game 650ms ease-out; }
+    }
+
+    @keyframes enter-game {
+        from { opacity: .35; transform: scale(1.04); }
+        to { opacity: 1; transform: scale(1); }
+    }
+</style>

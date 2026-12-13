@@ -133,7 +133,11 @@
 						</h3>
 
 						<p class="text-sm text-[#F5F2EA] opacity-80 mb-6 font-medium text-left">
-							{item.lastStationSeq}. állomásnál tartasz
+							{#if item.lastStationSeq}
+								Utolsó mentett állomás: {item.lastStationSeq}.
+							{:else}
+								Mentett kaland
+							{/if}
 							<span class="mt-1 block">
 								Utolsó mentés:
 								{#if item.lastSavedAt}

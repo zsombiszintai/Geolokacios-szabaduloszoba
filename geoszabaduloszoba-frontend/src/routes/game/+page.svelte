@@ -20,7 +20,7 @@
 	{#if saveError}
 		<p
 			role="alert"
-			class="relative z-[900] bg-red-50 px-4 py-2 text-sm font-bold text-red-700"
+			class="absolute top-28 inset-x-2 z-[900] rounded-xl bg-red-50 px-4 py-2 text-sm font-bold text-red-700"
 		>
 			{saveError}
 			{#if saveConflict && !gameError}
@@ -29,7 +29,7 @@
 		</p>
 	{/if}
 
-	<header class="h-11 bg-[#775D4D] text-[#F5F2EA] flex items-center px-4 rounded-xl mx-2 shadow-lg z-10 shrink-0">
+	<header class="h-11 bg-[#775D4D] text-[#F5F2EA] flex items-center px-4 rounded-xl mx-2 mt-2 shadow-lg z-10 shrink-0">
 		<p class="flex-1 font-mono text-sm tracking-tighter">
 			{elapsedLabel}
 		</p>
@@ -39,11 +39,11 @@
 		</span>
 	</header>
 
-	<section class="flex-1 min-h-0 m-2 rounded-2xl overflow-hidden shadow-sm border-2 border-[#775D4D] relative bg-gray-200">
+	<section class="absolute inset-0 overflow-hidden bg-gray-200">
 
 		<button
 			onclick={exitGame}
-			class="absolute top-4 left-4 z-[450] bg-[#775D4D] p-2 px-4 rounded-xl text-white text-[10px] font-black uppercase shadow-lg active:scale-95 transition-transform"
+			class="absolute top-16 left-4 z-[450] bg-[#775D4D] p-2 px-4 rounded-xl text-white text-[10px] font-black uppercase shadow-lg active:scale-95 transition-transform"
 		>
 			Kilépés
 		</button>
@@ -106,7 +106,7 @@
 		{#if isRiddleOpen}
 			<div class="absolute inset-0 z-[500] bg-[#775D4D]/90 backdrop-blur-sm flex items-center justify-center p-6 text-center">
 				<section class="bg-[#F5F2EA] p-8 rounded-3xl shadow-2xl border-t-8 border-[#775D4D] max-w-xs">
-					<h3 class="text-[#775D4D] font-black uppercase tracking-widest mb-4 text-xs">{currentTarget?.seqNumber}. állomás – Rejtvény</h3>
+					<h3 class="text-[#775D4D] font-black uppercase tracking-widest mb-4 text-xs">Rejtvény a(z) {currentTarget?.seqNumber}. állomáshoz</h3>
 					<p class="text-gray-800 italic font-medium">{clue?.riddle || "Keresd az állomást!"}</p>
 					<button onclick={() => game.isRiddleOpen = false} class="mt-6 bg-[#775D4D] text-white px-6 py-2 rounded-full font-bold text-xs uppercase">Bezárás</button>
 				</section>
@@ -181,13 +181,16 @@
 			</div>
 		{/if}
 
-		{#if isExplanationOpen || finished}
+		{#if currentTarget && (isExplanationOpen || finished)}
 			<div class="absolute inset-0 z-[700] bg-[#2F5D50]/90 backdrop-blur-xl flex items-center justify-center p-4">
 				<section class="bg-white w-full max-w-sm rounded-[40px] p-8 text-center shadow-2xl">
 					<CheckCircleSolid class="w-16 h-16 text-green-500 mx-auto mb-4" />
 					<h2 class="text-2xl font-black text-[#2F5D50]">
-						{finished ? 'Sikeresen teljesítetted a kalandot!' : isFinalStation ? 'Megérkeztél a célhoz!' : 'Sikerült!'}
+						Megérkeztél a(z) {currentTarget.seqNumber}. állomáshoz.
 					</h2>
+					{#if finished}
+						<p class="mt-2 font-bold text-[#2F5D50]">Sikeresen teljesítetted a kalandot!</p>
+					{/if}
 					{#if finished || hasNextStation}
 					<p class="bg-green-100 text-green-700 py-1 px-3 rounded-full text-xs font-bold inline-block my-2">{finished ? accumulatedPoints : '+' + currentStationPoints()} PONT</p>
 					{/if}

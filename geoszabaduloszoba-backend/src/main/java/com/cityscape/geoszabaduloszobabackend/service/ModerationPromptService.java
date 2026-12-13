@@ -48,7 +48,6 @@ public class ModerationPromptService {
     void queueRevision(AdventureEntity adventure, Long reportId, String input) {
         AiModerationResponseEntity decision = decisions.findFirstByAdventureIdOrderByIdDesc(adventure.getId()).orElse(null);
         if (decision == null || !decision.isOverallApproved()
-                || decision.getModerationInstructions() == null || decision.getModerationModel() == null
                 || !Objects.equals(decision.getContentUpdatedAt(), adventure.getContentUpdatedAt())
                 || !input.equals(decision.getModerationInput())
                 || versions.existsBySourceDecisionId(decision.getId())) {

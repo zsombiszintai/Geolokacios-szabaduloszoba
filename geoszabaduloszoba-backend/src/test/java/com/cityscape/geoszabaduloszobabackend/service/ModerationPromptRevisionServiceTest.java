@@ -18,6 +18,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -58,7 +59,7 @@ class ModerationPromptRevisionServiceTest {
     @Test
     void validatedRevisionWaitsForApprovalByDefault() {
         stubProposal();
-        service.process(1L);
+        runProposal();
 
         assertEquals(Status.VALIDATED, candidate.getStatus());
         assertEquals(GUIDANCE, candidate.getGuidance());
@@ -71,12 +72,12 @@ class ModerationPromptRevisionServiceTest {
         when(prompts.canActivateAutomatically()).thenReturn(true);
         when(ai.evaluate(eq(AiModerationService.instructionsFor(GUIDANCE)), contains("barbakánnál")))
                 .thenReturn(rejection());
-        service.process(1L);
+        runProposal();
         assertEquals(Status.QUEUED, candidate.getStatus());
-        service.process(1L);
+        runProposal();
         assertEquals(Status.QUEUED, candidate.getStatus());
-        service.process(1L);
-        service.process(1L);
+        runProposal();
+        runProposal();
 
         verify(ai, times(3)).requestJson(anyString(), anyString());
         assertEquals(3, candidate.getAttempts());
@@ -94,11 +95,11 @@ class ModerationPromptRevisionServiceTest {
                 json.createObjectNode().put("evidence", "rendelj most").put("guidance", GUIDANCE));
         when(ai.evaluate(eq(AiModerationService.instructionsFor(strict)), anyString())).thenReturn(rejection());
 
-        service.process(1L);
+        runProposal();
         assertEquals(Status.QUEUED, candidate.getStatus());
         assertNull(candidate.getActiveSlot());
-        service.process(1L);
-        service.process(1L);
+        runProposal();
+        runProposal();
 
         verify(ai, times(2)).requestJson(anyString(), anyString());
         verify(ai).requestJson(anyString(), argThat(input -> input.contains(strict)
@@ -110,9 +111,9 @@ class ModerationPromptRevisionServiceTest {
     }
 
     @Test
-    void originalPromptMustReproduceTheFalseApproval() {
+    void currentPromptAlreadyRejectingSkipsProposal() {
         when(ai.evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT)).thenReturn(rejection());
-        service.process(1L);
+        runProposal();
 
         assertEquals(Status.SKIPPED, candidate.getStatus());
         verify(ai, never()).requestJson(anyString(), anyString());
@@ -122,11 +123,70 @@ class ModerationPromptRevisionServiceTest {
     void passingRevisionActivatesWhenEnabled() {
         stubProposal();
         when(prompts.canActivateAutomatically()).thenReturn(true);
-        service.process(1L);
+        runProposal();
 
         assertEquals(Status.ACTIVE, candidate.getStatus());
         assertEquals(1, candidate.getActiveSlot());
         verify(ai, times(1)).requestJson(anyString(), anyString());
+    }
+
+    private void step() {
+        candidate.setNextAttemptAt(Instant.EPOCH);
+        service.process(1L);
+    }
+
+    private void runProposal() {
+        for (int i = 0; i < 16; i++) {
+            step();
+            if (candidate.getStatus() != Status.QUEUED || candidate.getOutcome() != null) return;
+        }
+        throw new AssertionError("Revision did not advance");
+    }
+
+    @Test
+    void resumesAtSecondControlAfterRateLimit() {
+        stubProposal();
+        for (int i = 0; i < 4; i++) step();
+        assertEquals(1, candidate.getCaseIndex());
+        Instant now = Instant.now();
+        service.recordFailure(1L, new RuntimeException("429 Please try again in 45.3s"));
+        assertTrue(candidate.getNextAttemptAt().isAfter(now.plusSeconds(45)));
+        assertEquals(1, candidate.getTechnicalAttempts());
+        service.process(1L);
+        assertEquals(1, candidate.getCaseIndex());
+        runProposal();
+        assertEquals(Status.VALIDATED, candidate.getStatus());
+        assertEquals(0, candidate.getTechnicalAttempts());
+        assertEquals(1, candidate.getAttempts());
+        verify(ai).requestJson(anyString(), anyString());
+        verify(ai).evaluate(anyString(), contains("barbakánnál"));
+        verify(ai).evaluate(anyString(), contains("A tér szobrai"));
+    }
+
+    @Test
+    void technicalRetriesDoNotUseProposals() {
+        for (int i = 0; i < 5; i++) service.recordFailure(1L, new IllegalStateException());
+        assertEquals(Status.QUEUED, candidate.getStatus());
+        service.recordFailure(1L, new IllegalStateException());
+        assertEquals(Status.SKIPPED, candidate.getStatus());
+        assertEquals(0, candidate.getAttempts());
+    }
+
+    @Test
+    void changedParentStopsObsoleteProposal() {
+        stubProposal();
+        step();
+        step();
+        var parent = new ModerationPromptVersionEntity();
+        parent.setId(42L);
+        parent.setGuidance("Új szabály");
+        when(prompts.activeVersion()).thenReturn(Optional.of(parent));
+        when(ai.evaluate(AiModerationService.instructionsFor(parent.getGuidance()), ORIGINAL_INPUT))
+                .thenReturn(rejection());
+        step();
+        assertEquals(Status.SKIPPED, candidate.getStatus());
+        assertNull(candidate.getGuidance());
+        verify(ai).requestJson(anyString(), anyString());
     }
 
     private void stubProposal() {

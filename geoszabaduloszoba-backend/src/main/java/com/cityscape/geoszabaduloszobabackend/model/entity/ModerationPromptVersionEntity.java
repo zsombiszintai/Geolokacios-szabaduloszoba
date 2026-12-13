@@ -48,5 +48,19 @@ public class ModerationPromptVersionEntity {
     @Column(nullable = false)
     private int attempts;
 
+    public enum Stage { CHECK_CURRENT, PROPOSE, REPLAY, CONTROL, REGRESSION, ACTIVATE }
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(24) default 'CHECK_CURRENT'")
+    private Stage processingStage = Stage.CHECK_CURRENT;
+
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private int caseIndex;
+
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private int technicalAttempts;
+
+    private String lastError;
+
     private Instant reviewedAt;
 }

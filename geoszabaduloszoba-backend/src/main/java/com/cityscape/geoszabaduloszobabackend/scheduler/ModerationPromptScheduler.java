@@ -18,7 +18,7 @@ public class ModerationPromptScheduler {
     private final ModerationPromptVersionRepository versions;
     private final ModerationPromptRevisionService revisions;
 
-    @Scheduled(initialDelay = 10000, fixedDelay = 60000)
+    @Scheduled(initialDelay = 10000, fixedDelay = 15000)
     public void processNextRevision() {
         ModerationPromptVersionEntity next = versions.findFirstByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(
                 Status.QUEUED, Instant.now()).orElse(null);
@@ -30,7 +30,7 @@ public class ModerationPromptScheduler {
         } catch (RuntimeException error) {
             log.warn("Ütemezett promptjavítás sikertelen: promptVerzió={}, hibatípus={}",
                     next.getId(), error.getClass().getSimpleName());
-            revisions.recordFailure(next.getId());
+            revisions.recordFailure(next.getId(), error);
         }
     }
 }

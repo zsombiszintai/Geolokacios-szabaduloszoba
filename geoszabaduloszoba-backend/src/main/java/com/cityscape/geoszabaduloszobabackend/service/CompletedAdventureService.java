@@ -28,7 +28,7 @@ public class CompletedAdventureService {
         UserEntity user = userRepository.findByKeycloakSub(keycloakSub)
                 .orElseThrow(() -> new RuntimeException("Felhasználó nem található"));
 
-        var completedList = completedRepository.findCompletedAdventureEntitiesByUserId(user.getId());
+        var completedList = completedRepository.findAllByUserKeycloakSubAndAdventureStatus(keycloakSub, "PUBLIC");
 
         var allReviews = reviewRepository.findByUserOrderByReviewedAtDesc(user);
 

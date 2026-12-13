@@ -9,8 +9,6 @@ import java.util.List;
 @Repository
 public interface CompletedAdventureRepository extends JpaRepository<CompletedAdventureEntity, Long> {
 
-    List<CompletedAdventureEntity> findCompletedAdventureEntitiesByUserId(Long userId);
-
     List<CompletedAdventureEntity> findAllByUserKeycloakSub(String sub);
 
     List<CompletedAdventureEntity> findAllByUserKeycloakSubAndAdventureStatus(String sub, String status);

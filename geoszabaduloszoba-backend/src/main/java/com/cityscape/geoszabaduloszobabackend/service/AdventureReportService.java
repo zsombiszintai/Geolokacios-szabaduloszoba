@@ -107,7 +107,7 @@ public class AdventureReportService {
 
         List<StationEntity> adventureStations =
                 stations.findAllByAdventureIdAndSeqNumberGreaterThanOrderBySeqNumberAsc(adventure.getId(), 0);
-        List<StationInput> stationContent = adventureStations.stream()
+        List<StationInput> stationContent = AiModerationService.puzzleStations(adventureStations).stream()
                 .map(station -> new StationInput(station.getSeqNumber(), station.getContent())).toList();
         Verdict verdict = evaluate(new ReviewInput(report.getCategory(), report.getDetails(),
                 adventure.getTitle(), adventure.getDescription(), stationContent));
@@ -166,6 +166,10 @@ public class AdventureReportService {
                 Csak akkor igazold a jelentést, ha magában a kaland tartalmában egyértelmű szabálysértés található.
                 A PROFANITY trágár vagy sértő szöveget jelöl. A SPAM reklámot vagy kéretlen, érdemi tartalom nélküli szöveget jelöl.
                 Az UNCLEAR lényegében érthetetlen vagy hiányos feladványt jelöl.
+                A stations lista csak a feladványos állomásokat tartalmazza. A lista utolsó elemét is vizsgáld.
+                A célállomás szándékosan kimarad, mert az odaérkezéssel teljesül, nincs hozzá feladvány,
+                magyarázat vagy segítség. Ezek hiánya nem hiba. A sorszámokból vagy a jelentésből
+                ne következtess hiányzó állomásra. Csak a megadott tartalom alapján indokolj.
                 Az OTHER minden más, a szöveg alapján egyértelműen igazolható szabálysértést jelöl.
                 A tényleges megközelíthetőségről, az eltűnt támpontokról és a koordináták pontosságáról nem elég a bejelentő állítása.
                 A category megadja, milyen problémát keress a kaland címében, leírásában és állomásaiban.

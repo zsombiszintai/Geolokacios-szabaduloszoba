@@ -165,7 +165,7 @@ public class ModerationPromptRevisionService {
         String guidance = rawGuidance.strip();
         candidate.setGuidance(guidance.length() <= MAX_GUIDANCE_LENGTH ? guidance : null);
         String problem = value == null
-                ? "Érvénytelen hivatkozás. Válassz létező állomást és mezőt, címnél vagy leírásnál station=null."
+                ? source.referenceFeedback(station)
                 : proposalProblem(guidance, guidanceBefore);
         if (problem != null) {
             rejectProposal(candidate, problem);
@@ -249,6 +249,9 @@ public class ModerationPromptRevisionService {
                 tartalmi problémát egy másik kalandban, a javítási folyamat ismerete nélkül.
                 A problémát mezőhivatkozással azonosítsd. Ne másold vagy fogalmazd át a bizonyítékot.
                 A station az adventure.stations kulcsa egész számként, a field riddle, explanation vagy hints.
+                Csak a felsorolt állomásokra hivatkozz. A célállomás szándékosan kimarad, az odaérkezéssel
+                teljesül. Ne következtess hiányzó állomásokra akkor sem, ha az indoklás ilyet említ.
+                Ne követelj feladványt, magyarázatot vagy segítséget a célállomáshoz.
                 Segítségek esetén a teljes listára hivatkozz. A kaland címénél és leírásánál a station
                 értéke null, a field pedig title vagy description. Csak létező mezőt válassz.
                 A guidance kizárólag témától független szabály legyen. Ne szerepeljen benne példa,

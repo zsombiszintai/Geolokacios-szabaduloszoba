@@ -63,22 +63,24 @@ public class AiModerationService {
         return true;
     }
 
+    static List<StationEntity> puzzleStations(List<StationEntity> stations) {
+        if (stations == null || stations.isEmpty()) return List.of();
+        return stations.stream()
+                .sorted(Comparator.comparingInt(StationEntity::getSeqNumber))
+                .limit(stations.size() - 1L)
+                .toList();
+    }
+
     public static String moderationInput(AdventureEntity adventure, List<StationEntity> stations) {
         String title = adventure.getTitle() != null ? adventure.getTitle() : "";
         String description = adventure.getDescription() != null ? adventure.getDescription() : "";
 
         StringBuilder stationsText = new StringBuilder();
-        if (stations != null && !stations.isEmpty()) {
-            List<StationEntity> sortedStations = stations.stream()
-                    .sorted(Comparator.comparingInt(StationEntity::getSeqNumber))
-                    .toList();
-
-            for (StationEntity station : sortedStations.subList(0, sortedStations.size() - 1)) {
-                stationsText.append(station.getSeqNumber())
-                        .append(". Állomás: ")
-                        .append(station.getContent())
-                        .append("\n");
-            }
+        for (StationEntity station : puzzleStations(stations)) {
+            stationsText.append(station.getSeqNumber())
+                    .append(". Állomás: ")
+                    .append(station.getContent())
+                    .append("\n");
         }
 
         return "Kaland címe: %s%nKaland leírása: %s%nÁllomások és tartalmuk:%n%s"

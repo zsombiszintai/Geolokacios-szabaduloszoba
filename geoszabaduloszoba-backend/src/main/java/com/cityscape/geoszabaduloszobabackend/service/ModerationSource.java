@@ -40,6 +40,16 @@ record ModerationSource(String title, String description, Map<Integer, JsonNode>
         return new ModerationSource(header.group(1), header.group(2), stations);
     }
 
+    String referenceFeedback(JsonNode station) {
+        String number = station.isIntegralNumber() && station.canConvertToInt()
+                ? " A megadott sorszám: " + station.intValue() + "." : "";
+        String choices = stations.isEmpty() ? "Nincs választható állomás."
+                : "Választható sorszámok: " + stations.keySet() + ". Csak létező riddle, explanation vagy hints mezőt válassz.";
+        String feedback = "Érvénytelen hivatkozás." + number + " Címnél és leírásnál station=null. " + choices;
+        return feedback.length() <= 500 ? feedback
+                : "Érvénytelen hivatkozás." + number + " Csak az adventure.stations kulcsai közül válassz. Címnél és leírásnál station=null.";
+    }
+
     JsonNode resolve(JsonNode station, String field) {
         if (station.isNull()) {
             return switch (field) {

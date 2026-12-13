@@ -4,6 +4,7 @@ import com.cityscape.geoszabaduloszobabackend.model.domain.ModerationResult;
 import com.cityscape.geoszabaduloszobabackend.model.entity.AdventureReportEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.AiModerationResponseEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.ModerationPromptVersionEntity;
+import com.cityscape.geoszabaduloszobabackend.model.entity.StationEntity;
 import com.cityscape.geoszabaduloszobabackend.model.entity.ModerationPromptVersionEntity.Status;
 import com.cityscape.geoszabaduloszobabackend.repository.AdventureReportRepository;
 import com.cityscape.geoszabaduloszobabackend.repository.AiModerationResponseRepository;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -236,7 +238,18 @@ class ModerationPromptRevisionServiceTest {
         assertTrue(history.get(2).getOutcome().contains("Üres szabály"));
         assertEquals(GUIDANCE, history.get(3).getGuidance());
         assertTrue(history.get(3).getOutcome().startsWith("VALIDATED"));
-        verify(ai).requestJson(anyString(), argThat(input -> input.contains("Érvénytelen hivatkozás")));
+        verify(ai).requestJson(anyString(), argThat(input -> input.contains("Érvénytelen hivatkozás")
+                && input.contains("sorszám: 9") && input.contains("[1, 3]")));
+    }
+
+    @Test
+    void onlyDestinationIsExcludedFromModerationAndReportReview() {
+        var first = StationEntity.builder().seqNumber(1).content("első").build();
+        var second = StationEntity.builder().seqNumber(2).content("második").build();
+        var destination = StationEntity.builder().seqNumber(3).isLastStation(true).build();
+        assertEquals(List.of(first, second),
+                AiModerationService.puzzleStations(List.of(destination, first, second)));
+        assertTrue(AiModerationService.puzzleStations(List.of()).isEmpty());
     }
 
     private void stubProposal() {

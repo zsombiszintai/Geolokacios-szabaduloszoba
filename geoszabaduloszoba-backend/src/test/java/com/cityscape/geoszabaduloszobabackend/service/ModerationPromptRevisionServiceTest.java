@@ -23,7 +23,13 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class ModerationPromptRevisionServiceTest {
-    private static final String ORIGINAL_INPUT = "Kaland leírása: rendelj most reklámot";
+    private static final String ORIGINAL_INPUT = """
+            Kaland címe: Próba
+            Kaland leírása: rendelj most reklámot
+            Állomások és tartalmuk:
+            1. Állomás: {"riddle":"keresd","explanation":"itt van","hints":["23y es 8as","rozsadomb"]}
+            3. Állomás: {"riddle":"második","hints":["másik"]}
+            """;
     private static final String GUIDANCE = "Vizsgáld, hogy a reklám helyettesíti-e a feladványt.";
 
     private final ModerationPromptVersionRepository versions = mock(ModerationPromptVersionRepository.class);
@@ -91,8 +97,8 @@ class ModerationPromptRevisionServiceTest {
         when(prompts.canActivateAutomatically()).thenReturn(true);
         String strict = "Minden séta hibás.";
         when(ai.requestJson(anyString(), anyString())).thenReturn(
-                json.createObjectNode().put("evidence", "rendelj most").put("guidance", strict),
-                json.createObjectNode().put("evidence", "rendelj most").put("guidance", GUIDANCE));
+                json.createObjectNode().putNull("station").put("field", "description").put("guidance", strict),
+                json.createObjectNode().putNull("station").put("field", "description").put("guidance", GUIDANCE));
         when(ai.evaluate(eq(AiModerationService.instructionsFor(strict)), anyString())).thenReturn(rejection());
 
         runProposal();
@@ -189,10 +195,54 @@ class ModerationPromptRevisionServiceTest {
         verify(ai).requestJson(anyString(), anyString());
     }
 
+    @Test
+    void extractsHintsFromSnapshotInsteadOfModelText() throws Exception {
+        stubProposal();
+        when(ai.requestJson(anyString(), anyString())).thenReturn(json.createObjectNode()
+                .put("station", 1).put("field", "hints").put("evidence", "átírt").put("guidance", GUIDANCE));
+        runProposal();
+        var evidence = json.readTree(candidate.getHistory().get(1).getEvidence());
+        assertEquals(1, evidence.get("station").intValue());
+        assertEquals("hints", evidence.get("field").textValue());
+        assertEquals(json.readTree("[\"23y es 8as\",\"rozsadomb\"]"), evidence.get("value"));
+    }
+
+    @Test
+    void resolvesActualStationNumbersAndTopLevelFields() throws Exception {
+        var source = ModerationSource.parse(ORIGINAL_INPUT.replace("\n", "\r\n"), json);
+        assertEquals("Próba", source.resolve(json.nullNode(), "title").asText());
+        assertEquals("második", source.resolve(json.valueToTree(3), "riddle").asText());
+        assertEquals("itt van", source.resolve(json.valueToTree(1), "explanation").asText());
+        assertNull(source.resolve(json.valueToTree(2), "hints"));
+        assertNull(source.resolve(json.valueToTree(3), "explanation"));
+        assertNull(source.resolve(json.valueToTree(1), "title"));
+        assertNull(source.resolve(json.nullNode(), "hints"));
+    }
+
+    @Test
+    void savesEveryProposalAndSendsSpecificFeedback() {
+        stubProposal();
+        when(ai.requestJson(anyString(), anyString())).thenReturn(
+                json.createObjectNode().put("station", 9).put("field", "hints").put("guidance", GUIDANCE),
+                json.createObjectNode().putNull("station").put("field", "description").put("guidance", ""),
+                json.createObjectNode().putNull("station").put("field", "description").put("guidance", GUIDANCE));
+        runProposal();
+        runProposal();
+        runProposal();
+        var history = candidate.getHistory();
+        assertEquals(3, history.size());
+        assertTrue(history.get(1).getEvidence().contains("\"station\":9"));
+        assertTrue(history.get(1).getOutcome().contains("Érvénytelen hivatkozás"));
+        assertTrue(history.get(2).getOutcome().contains("Üres szabály"));
+        assertEquals(GUIDANCE, history.get(3).getGuidance());
+        assertTrue(history.get(3).getOutcome().startsWith("VALIDATED"));
+        verify(ai).requestJson(anyString(), argThat(input -> input.contains("Érvénytelen hivatkozás")));
+    }
+
     private void stubProposal() {
         when(ai.evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT)).thenReturn(approval());
         when(ai.requestJson(anyString(), anyString())).thenReturn(json.createObjectNode()
-                .put("evidence", "rendelj most")
+                .putNull("station").put("field", "description")
                 .put("guidance", GUIDANCE));
         when(ai.evaluate(eq(AiModerationService.instructionsFor(GUIDANCE)), anyString()))
                 .thenAnswer(call -> {

@@ -21,7 +21,8 @@
 	{#if reviews && reviews.length > 0}
 		<div class="space-y-4">
 			{#each reviews as review}
-				<article class="bg-city-brown px-2 py-2 rounded-2xl shadow-sm border border-[#2F5D50]/5">
+				{@const author = review.authorName}
+				<article class="relative bg-city-brown px-2 py-2 rounded-2xl shadow-sm border border-[#2F5D50]/5">
 					<header class="flex justify-between items-start mb-3">
 						<div class="flex items-center gap-3">
 							<Avatar
@@ -30,7 +31,16 @@
 								class="size-10 shrink-0 rounded-full object-cover"
 							/>
 							<span class="flex flex-col">
-								<span class="font-bold text-city-cream text-sm">{review.authorName || 'Ismeretlen szerző'}</span>
+								<span class="font-bold text-city-cream text-sm">
+									{#if author && !['Ismeretlen', 'Törölt felhasználó'].includes(author)}
+										<a
+											href={`/profile/user/${encodeURIComponent(author)}`}
+											class="hover:underline after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-city-cream"
+										>{author}</a>
+									{:else}
+										{author || 'Ismeretlen szerző'}
+									{/if}
+								</span>
 								<span class="text-[10px] font-bold text-city-cream opacity-60 uppercase">
 									{new Date(review.reviewedAt).toLocaleDateString('hu-HU')}
 								</span>

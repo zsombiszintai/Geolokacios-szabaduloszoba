@@ -13,6 +13,7 @@
 
 	let profileError = $state('');
 	import { reportMissing } from '$lib/missing.svelte';
+	import BackButton from '$lib/components/BackButton.svelte';
 	let profileRequestId = 0;
 	const points = $derived(Math.max(0, Number(stats?.points) || 0));
 	const pointStep = 10;
@@ -150,6 +151,9 @@
 			</button>
 		</div>
 	{:else if stats}
+
+		<BackButton />
+
 		<section class="flex flex-col items-center text-center mb-5">
 			<div class="relative mb-3">
 				<span class="w-[5.5rem] h-[5.5rem] bg-white rounded-full border-4 border-[#2F5D50]/10 shadow-md flex items-center justify-center overflow-hidden">

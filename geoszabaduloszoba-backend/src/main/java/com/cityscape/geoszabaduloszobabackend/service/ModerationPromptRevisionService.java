@@ -115,7 +115,11 @@ public class ModerationPromptRevisionService {
                 if (rejectsForCategory(replay, report.getConfirmedCategory())) {
                     candidate.setProcessingStage(Stage.CONTROL);
                 } else {
-                    rejectProposal(candidate, "Az új prompt nem ismerte fel az eredeti hibakategóriát.");
+                    rejectProposal(candidate, "Az eredeti kaland újratesztelésekor a javaslat nem eredményezett "
+                            + "az igazolt hibának megfelelő elutasítást (" + report.getConfirmedCategory() + "). "
+                            + "Válassz érdemben eltérő ellenőrzési szempontot. Ne ismételd és ne csak fogalmazd át "
+                            + "az előző szabályt. Nevezd meg a tartalomból felismerhető hibát és azt a konkrét "
+                            + "feltételt, amelynek teljesülésekor a kalandot el kell utasítani.");
                 }
             }
             case CONTROL -> checkControl(candidate);
@@ -270,7 +274,7 @@ public class ModerationPromptRevisionService {
             String input = objectMapper.writeValueAsString(new RevisionInput(currentInstructions, originalInput,
                     parentGuidance, report.getConfirmedCategory(), report.getReviewReason(),
                     candidate.getGuidance(), candidate.getOutcome()));
-            return ai.requestJson(instructions, input);
+            return ai.requestProposal(instructions, input);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Nem állítható össze a promptjavítás bemenete", e);
         }

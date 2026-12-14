@@ -13,6 +13,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.Prompt;
 
 import java.time.Instant;
 import java.util.List;
@@ -87,7 +89,7 @@ class ModerationPromptRevisionServiceTest {
         runProposal();
         runProposal();
 
-        verify(ai, times(3)).requestJson(anyString(), anyString());
+        verify(ai, times(3)).requestProposal(anyString(), anyString());
         assertEquals(3, candidate.getAttempts());
         assertEquals(Status.REJECTED, candidate.getStatus());
         assertNull(candidate.getActiveSlot());
@@ -98,7 +100,7 @@ class ModerationPromptRevisionServiceTest {
         stubProposal();
         when(prompts.canActivateAutomatically()).thenReturn(true);
         String strict = "Minden séta hibás.";
-        when(ai.requestJson(anyString(), anyString())).thenReturn(
+        when(ai.requestProposal(anyString(), anyString())).thenReturn(
                 json.createObjectNode().putNull("station").put("field", "description").put("guidance", strict),
                 json.createObjectNode().putNull("station").put("field", "description").put("guidance", GUIDANCE));
         when(ai.evaluate(eq(AiModerationService.instructionsFor(strict)), anyString())).thenReturn(rejection());
@@ -109,8 +111,8 @@ class ModerationPromptRevisionServiceTest {
         runProposal();
         runProposal();
 
-        verify(ai, times(2)).requestJson(anyString(), anyString());
-        verify(ai).requestJson(anyString(), argThat(input -> input.contains(strict)
+        verify(ai, times(2)).requestProposal(anyString(), anyString());
+        verify(ai).requestProposal(anyString(), argThat(input -> input.contains(strict)
                 && input.contains("barbakánnál") && input.contains("elvárt elfogadás")));
         verify(ai).evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT);
         assertEquals(Status.ACTIVE, candidate.getStatus());
@@ -124,7 +126,7 @@ class ModerationPromptRevisionServiceTest {
         runProposal();
 
         assertEquals(Status.SKIPPED, candidate.getStatus());
-        verify(ai, never()).requestJson(anyString(), anyString());
+        verify(ai, never()).requestProposal(anyString(), anyString());
     }
 
     @Test
@@ -135,7 +137,7 @@ class ModerationPromptRevisionServiceTest {
 
         assertEquals(Status.ACTIVE, candidate.getStatus());
         assertEquals(1, candidate.getActiveSlot());
-        verify(ai, times(1)).requestJson(anyString(), anyString());
+        verify(ai, times(1)).requestProposal(anyString(), anyString());
     }
 
     private void step() {
@@ -166,7 +168,7 @@ class ModerationPromptRevisionServiceTest {
         assertEquals(Status.VALIDATED, candidate.getStatus());
         assertEquals(0, candidate.getTechnicalAttempts());
         assertEquals(1, candidate.getAttempts());
-        verify(ai).requestJson(anyString(), anyString());
+        verify(ai).requestProposal(anyString(), anyString());
         verify(ai).evaluate(anyString(), contains("barbakánnál"));
         verify(ai).evaluate(anyString(), contains("A tér szobrai"));
     }
@@ -194,13 +196,13 @@ class ModerationPromptRevisionServiceTest {
         step();
         assertEquals(Status.SKIPPED, candidate.getStatus());
         assertNull(candidate.getGuidance());
-        verify(ai).requestJson(anyString(), anyString());
+        verify(ai).requestProposal(anyString(), anyString());
     }
 
     @Test
     void extractsHintsFromSnapshotInsteadOfModelText() throws Exception {
         stubProposal();
-        when(ai.requestJson(anyString(), anyString())).thenReturn(json.createObjectNode()
+        when(ai.requestProposal(anyString(), anyString())).thenReturn(json.createObjectNode()
                 .put("station", 1).put("field", "hints").put("evidence", "átírt").put("guidance", GUIDANCE));
         runProposal();
         var evidence = json.readTree(candidate.getHistory().get(1).getEvidence());
@@ -224,7 +226,7 @@ class ModerationPromptRevisionServiceTest {
     @Test
     void savesEveryProposalAndSendsSpecificFeedback() {
         stubProposal();
-        when(ai.requestJson(anyString(), anyString())).thenReturn(
+        when(ai.requestProposal(anyString(), anyString())).thenReturn(
                 json.createObjectNode().put("station", 9).put("field", "hints").put("guidance", GUIDANCE),
                 json.createObjectNode().putNull("station").put("field", "description").put("guidance", ""),
                 json.createObjectNode().putNull("station").put("field", "description").put("guidance", GUIDANCE));
@@ -238,7 +240,7 @@ class ModerationPromptRevisionServiceTest {
         assertTrue(history.get(2).getOutcome().contains("Üres szabály"));
         assertEquals(GUIDANCE, history.get(3).getGuidance());
         assertTrue(history.get(3).getOutcome().startsWith("VALIDATED"));
-        verify(ai).requestJson(anyString(), argThat(input -> input.contains("Érvénytelen hivatkozás")
+        verify(ai).requestProposal(anyString(), argThat(input -> input.contains("Érvénytelen hivatkozás")
                 && input.contains("sorszám: 9") && input.contains("[1, 3]")));
     }
 
@@ -252,9 +254,35 @@ class ModerationPromptRevisionServiceTest {
         assertTrue(AiModerationService.puzzleStations(List.of()).isEmpty());
     }
 
+    @Test
+    void temperatureOverrideAppliesOnlyToProposal() {
+        ChatModel model = mock(ChatModel.class, RETURNS_DEEP_STUBS);
+        var client = new AiModerationService(model, json, prompts);
+        when(model.call(any(Prompt.class)).getResult().getOutput().getContent())
+                .thenReturn("{\"isProfane\":false,\"isSolvable\":true,\"overallApproved\":true,\"reason\":\"\"}");
+        clearInvocations(model);
+        client.requestProposal("generate", ORIGINAL_INPUT);
+        client.evaluate("evaluate", ORIGINAL_INPUT);
+        var calls = org.mockito.ArgumentCaptor.forClass(Prompt.class);
+        verify(model, times(2)).call(calls.capture());
+        assertEquals(0.5f, calls.getAllValues().get(0).getOptions().getTemperature().floatValue());
+        var evaluation = calls.getAllValues().get(1).getOptions();
+        assertTrue(evaluation == null || evaluation.getTemperature() == null);
+    }
+
+    @Test
+    void failedReplayRequestsDifferentCriterionForConfirmedCategory() {
+        stubProposal();
+        when(ai.evaluate(AiModerationService.instructionsFor(GUIDANCE), ORIGINAL_INPUT)).thenReturn(approval());
+        runProposal();
+        step();
+        verify(ai).requestProposal(anyString(), argThat(input -> input.contains(GUIDANCE)
+                && input.contains("elutasítást (SPAM)") && input.contains("érdemben eltérő")));
+    }
+
     private void stubProposal() {
         when(ai.evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT)).thenReturn(approval());
-        when(ai.requestJson(anyString(), anyString())).thenReturn(json.createObjectNode()
+        when(ai.requestProposal(anyString(), anyString())).thenReturn(json.createObjectNode()
                 .putNull("station").put("field", "description")
                 .put("guidance", GUIDANCE));
         when(ai.evaluate(eq(AiModerationService.instructionsFor(GUIDANCE)), anyString()))

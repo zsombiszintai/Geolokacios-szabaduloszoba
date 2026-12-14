@@ -14,6 +14,7 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -133,7 +134,7 @@ public class AiModerationService {
     }
 
     ModerationResult evaluate(String instructions, String input) {
-        JsonNode response = requestJson(instructions, input);
+        JsonNode response = requestJson(new Prompt(List.of(new SystemMessage(instructions), new UserMessage(input))));
         if (!response.path("isProfane").isBoolean() || !response.path("isSolvable").isBoolean()
                 || !response.path("overallApproved").isBoolean() || !response.path("reason").isTextual()) {
             throw new IllegalStateException("Hiányos kalandmoderálási válasz");
@@ -150,8 +151,13 @@ public class AiModerationService {
         }
     }
 
-    JsonNode requestJson(String instructions, String input) {
-        Prompt prompt = new Prompt(List.of(new SystemMessage(instructions), new UserMessage(input)));
+    JsonNode requestProposal(String instructions, String input) {
+        var options = new OpenAiChatOptions();
+        options.setTemperature(0.5f);
+        return requestJson(new Prompt(List.of(new SystemMessage(instructions), new UserMessage(input)), options));
+    }
+
+    private JsonNode requestJson(Prompt prompt) {
         String response = chatModel.call(prompt).getResult().getOutput().getContent();
         try {
             JsonNode json = objectMapper.readTree(response.strip()

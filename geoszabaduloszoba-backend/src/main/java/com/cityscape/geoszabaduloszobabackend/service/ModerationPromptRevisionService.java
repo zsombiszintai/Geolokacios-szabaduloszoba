@@ -20,7 +20,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.List;
@@ -33,6 +35,7 @@ public class ModerationPromptRevisionService {
     private static final int MAX_GUIDANCE_LENGTH = 6000;
     private static final int MAX_TECHNICAL_RETRIES = 5;
     private static final int MAX_ATTEMPTS = 3;
+    private static final String RETRY_MARKER = "try again in";
 
     private static final List<Control> CONTROLS = List.of(
             new Control("Séta a barbakánnál", "Indulj a park bejáratától, és kövesd a várfal nyomait a régi kapuig.",
@@ -332,6 +335,39 @@ public class ModerationPromptRevisionService {
         finish(candidate, Status.ACTIVE, "Az eredeti eset és a kontrollesetek átmentek.");
     }
 
+    static long groqWaitSeconds(String message) {
+        String text = message.toLowerCase(Locale.ROOT);
+        int marker = text.indexOf(RETRY_MARKER);
+        if (marker < 0) return 0;
+
+        String remaining = text.substring(marker + RETRY_MARKER.length()).stripLeading();
+        int end = 0;
+        while (end < remaining.length() && "0123456789.hms".indexOf(remaining.charAt(end)) >= 0) {
+            end++;
+        }
+        String value = remaining.substring(0, end);
+        if (value.endsWith(".")) value = value.substring(0, value.length() - 1);
+
+        try {
+            Duration wait = parseGroqDuration(value);
+            return wait.getSeconds() + (wait.getNano() == 0 ? 0 : 1);
+        } catch (DateTimeParseException | NumberFormatException | ArithmeticException invalidDuration) {
+            return 0;
+        }
+    }
+
+    private static Duration parseGroqDuration(String value) {
+        if (!value.endsWith("ms")) return Duration.parse("PT" + value);
+
+        // A Duration.parse nem ismeri az ms egységet, ezért külön adjuk hozzá.
+        String number = value.substring(0, value.length() - 2);
+        int start = number.length();
+        while (start > 0 && "0123456789.".indexOf(number.charAt(start - 1)) >= 0) start--;
+        Duration base = start == 0 ? Duration.ZERO : Duration.parse("PT" + number.substring(0, start));
+        double millis = Double.parseDouble(number.substring(start));
+        return base.plusNanos((long) Math.ceil(millis * 1_000_000));
+    }
+
     @Transactional
     public void recordFailure(Long id, RuntimeException error) {
         versions.findForUpdateById(id).filter(version -> version.getStatus() == Status.QUEUED)
@@ -345,10 +381,7 @@ public class ModerationPromptRevisionService {
                     long delay = 15L << Math.min(retries, 4);
                     if (message.contains("429")) {
                         detail += " HTTP 429";
-                        var wait = java.util.regex.Pattern.compile("try again in ([0-9.]+)s").matcher(message);
-                        if (wait.find()) {
-                            delay = Math.max(delay, (long) Math.ceil(Double.parseDouble(wait.group(1))));
-                        }
+                        delay = Math.max(delay, groqWaitSeconds(message));
                     }
                     version.setLastError(detail.substring(0, Math.min(250, detail.length())));
                     log.warn("Promptjavítási hiba: verzió={}, lépés={}, eset={}, újrapróbálkozások={}, ok={}",
@@ -358,6 +391,8 @@ public class ModerationPromptRevisionService {
                     } else {
                         version.setTechnicalAttempts(retries + 1);
                         version.setNextAttemptAt(Instant.now().plusSeconds(delay));
+                        log.info("Promptjavítás újraütemezve: verzió={}, várakozás={}s, következőPróba={}",
+                                id, delay, version.getNextAttemptAt());
                     }
                 });
     }

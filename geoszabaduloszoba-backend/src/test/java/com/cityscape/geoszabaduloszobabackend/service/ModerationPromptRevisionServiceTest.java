@@ -22,6 +22,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -151,6 +152,31 @@ class ModerationPromptRevisionServiceTest {
             if (candidate.getStatus() != Status.QUEUED || candidate.getOutcome() != null) return;
         }
         throw new AssertionError("Revision did not advance");
+    }
+
+    @Test
+    void groqDailyLimitDefersNextAttemptUntilQuotaRecovers() {
+        Instant before = Instant.now();
+        service.recordFailure(1L, new RuntimeException("429 - Please try again in 6m1.584s. Need more tokens?"));
+        assertFalse(candidate.getNextAttemptAt().isBefore(before.plusSeconds(362)));
+        assertFalse(candidate.getNextAttemptAt().isAfter(Instant.now().plusSeconds(362)));
+        assertEquals(Status.QUEUED, candidate.getStatus());
+        assertEquals(1, candidate.getTechnicalAttempts());
+        assertEquals(0, candidate.getAttempts());
+    }
+
+    @Test
+    void groqWaitSupportsDifferentUnitsAndFallsBackToBackoff() {
+        assertEquals(3724L, ModerationPromptRevisionService.groqWaitSeconds("try again in 1h2m3.45s."));
+        assertEquals(120L, ModerationPromptRevisionService.groqWaitSeconds("try again in 2m"));
+        assertEquals(1L, ModerationPromptRevisionService.groqWaitSeconds("try again in 450ms."));
+        assertEquals(3L, ModerationPromptRevisionService.groqWaitSeconds("Try again in 2s450ms."));
+        assertEquals(0L, ModerationPromptRevisionService.groqWaitSeconds("try again in ms"));
+        assertEquals(0L, ModerationPromptRevisionService.groqWaitSeconds("try again in 1..2s"));
+        Instant before = Instant.now();
+        service.recordFailure(1L, new RuntimeException("429"));
+        service.recordFailure(1L, new RuntimeException("429 Please try again in 2s"));
+        assertFalse(candidate.getNextAttemptAt().isBefore(before.plusSeconds(30)));
     }
 
     @Test

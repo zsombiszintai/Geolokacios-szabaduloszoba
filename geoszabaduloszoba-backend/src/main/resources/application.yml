@@ -46,7 +46,7 @@ spring:
       chat:
         options:
           model: openai/gpt-oss-20b
-          temperature: 0.2
+          temperature: 0.0
 
 minio:
   url: https://storage.zsomborszintai.com

@@ -96,5 +96,8 @@ public class ModerationPromptVersionEntity {
 
     private String lastError;
 
+    @Column(columnDefinition = "TEXT")
+    private String lastAssessment;
+
     private Instant reviewedAt;
 }

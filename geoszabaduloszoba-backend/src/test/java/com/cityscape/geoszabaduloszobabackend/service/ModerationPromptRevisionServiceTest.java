@@ -273,11 +273,25 @@ class ModerationPromptRevisionServiceTest {
     @Test
     void failedReplayRequestsDifferentCriterionForConfirmedCategory() {
         stubProposal();
-        when(ai.evaluate(AiModerationService.instructionsFor(GUIDANCE), ORIGINAL_INPUT)).thenReturn(approval());
+        var accepted = approval();
+        accepted.setSolvabilityDetails("A helyszín azonosítható.");
+        when(ai.evaluate(AiModerationService.instructionsFor(GUIDANCE), ORIGINAL_INPUT)).thenReturn(accepted);
         runProposal();
         step();
         verify(ai).requestProposal(anyString(), argThat(input -> input.contains(GUIDANCE)
-                && input.contains("elutasítást (SPAM)") && input.contains("érdemben eltérő")));
+                && input.contains("elutasítást (SPAM)") && input.contains("érdemben eltérő")
+                && input.contains("A helyszín azonosítható.")));
+    }
+
+    @Test
+    void firstProposalIncludesCurrentAssessment() {
+        stubProposal();
+        var accepted = approval();
+        accepted.setSolvabilityDetails("A leírásban szerepel egy támpont.");
+        when(ai.evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT)).thenReturn(accepted);
+        step();
+        step();
+        verify(ai).requestProposal(anyString(), contains("A leírásban szerepel egy támpont."));
     }
 
     private void stubProposal() {

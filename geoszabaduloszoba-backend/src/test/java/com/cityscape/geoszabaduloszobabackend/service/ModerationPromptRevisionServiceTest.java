@@ -283,9 +283,9 @@ class ModerationPromptRevisionServiceTest {
     }
 
     @Test
-    void temperatureOverrideAppliesOnlyToProposal() {
+    void proposalUsesReviewerAndEvaluationUsesModerator() {
         ChatModel model = mock(ChatModel.class, RETURNS_DEEP_STUBS);
-        var client = new AiModerationService(model, json, prompts);
+        var client = new AiModerationService(model, json, prompts, new ModerationModels("20b", "120b", 0f));
         when(model.call(any(Prompt.class)).getResult().getOutput().getContent())
                 .thenReturn("{\"isProfane\":false,\"isSolvable\":true,\"overallApproved\":true,\"reason\":\"\"}");
         clearInvocations(model);
@@ -298,7 +298,9 @@ class ModerationPromptRevisionServiceTest {
         }
         assertEquals(0.5f, calls.getAllValues().get(0).getOptions().getTemperature().floatValue());
         var evaluation = calls.getAllValues().get(1).getOptions();
-        assertTrue(evaluation == null || evaluation.getTemperature() == null);
+        assertEquals("120b", calls.getAllValues().get(0).getOptions().getModel());
+        assertEquals("20b", evaluation.getModel());
+        assertEquals(0f, evaluation.getTemperature().floatValue());
     }
 
     @Test
@@ -372,7 +374,7 @@ class ModerationPromptRevisionServiceTest {
     @Test
     void controlsAreMatchedByIdAndInvalidBatchesFail() {
         ChatModel model = mock(ChatModel.class, RETURNS_DEEP_STUBS);
-        var client = new AiModerationService(model, json, prompts);
+        var client = new AiModerationService(model, json, prompts, new ModerationModels("20b", "120b", 0f));
         var inputs = List.of("első", "második");
         String first = "{\"id\":1,\"approved\":true}";
         String second = "{\"id\":2,\"approved\":false}";
@@ -384,7 +386,10 @@ class ModerationPromptRevisionServiceTest {
                 "{\"results\":[" + first + ",{\"id\":3,\"approved\":true}]}");
         clearInvocations(model);
         assertArrayEquals(new boolean[]{true, false}, client.evaluateControls(GUIDANCE, inputs));
-        verify(model).call(any(Prompt.class));
+        var call = org.mockito.ArgumentCaptor.forClass(Prompt.class);
+        verify(model).call(call.capture());
+        assertEquals("20b", call.getValue().getOptions().getModel());
+        assertEquals(0f, call.getValue().getOptions().getTemperature().floatValue());
         for (int i = 0; i < 4; i++) {
             assertThrows(IllegalStateException.class, () -> client.evaluateControls(GUIDANCE, inputs));
         }

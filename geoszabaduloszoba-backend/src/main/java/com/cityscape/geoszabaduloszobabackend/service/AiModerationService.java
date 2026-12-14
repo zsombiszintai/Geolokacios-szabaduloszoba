@@ -10,13 +10,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.ai.openai.api.OpenAiApi.ChatCompletionRequest.ResponseFormat;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
@@ -31,14 +26,10 @@ public class AiModerationService {
     private final ObjectMapper objectMapper;
     private final ModerationPromptService promptService;
 
-    @Value("${spring.ai.openai.chat.options.model}")
-    private String model;
-
-    @Value("${spring.ai.openai.chat.options.temperature}")
-    private float temperature;
+    private final ModerationModels models;
 
     float temperature() {
-        return temperature;
+        return models.temperature();
     }
 
     public boolean checkStationDistances(List<StationEntity> stations, double maxDistanceKm) {
@@ -102,11 +93,11 @@ public class AiModerationService {
         String input = moderationInput(adventure, stations);
         ModerationResult result = evaluate(instructions, input);
         return new ModerationEvaluation(result,
-                version == null ? null : version.getId(), model, instructions, input, temperature);
+                version == null ? null : version.getId(), modelName(), instructions, input, temperature());
     }
 
     public String modelName() {
-        return model;
+        return models.moderator();
     }
 
     static final String GAME_RULES = """
@@ -142,7 +133,7 @@ public class AiModerationService {
     }
 
     ModerationResult evaluate(String instructions, String input) {
-        JsonNode response = requestJson(jsonPrompt(instructions, input, null));
+        JsonNode response = requestJson(models.moderation(instructions, input));
         if (!response.path("isProfane").isBoolean() || !response.path("isSolvable").isBoolean()
                 || !response.path("overallApproved").isBoolean() || !response.path("reason").isTextual()) {
             throw new IllegalStateException("Hiányos kalandmoderálási válasz");
@@ -160,7 +151,7 @@ public class AiModerationService {
     }
 
     JsonNode requestProposal(String instructions, String input) {
-        return requestJson(jsonPrompt(instructions, input, 0.5f));
+        return requestJson(models.proposal(instructions, input));
     }
 
     boolean[] evaluateControls(String guidance, List<String> inputs) {
@@ -172,7 +163,7 @@ public class AiModerationService {
         for (int i = 0; i < inputs.size(); i++) {
             cases.addObject().put("id", i + 1).put("input", inputs.get(i));
         }
-        JsonNode results = requestJson(jsonPrompt(instructions, cases.toString(), null)).path("results");
+        JsonNode results = requestJson(models.moderation(instructions, cases.toString())).path("results");
         if (!results.isArray() || results.size() != inputs.size()) {
             throw new IllegalStateException("Hiányos kontrollválasz");
         }
@@ -189,13 +180,6 @@ public class AiModerationService {
             approvals[index] = result.get("approved").booleanValue();
         }
         return approvals;
-    }
-
-    static Prompt jsonPrompt(String instructions, String input, Float temperature) {
-        var options = new OpenAiChatOptions();
-        options.setResponseFormat(new ResponseFormat(ResponseFormat.Type.JSON_OBJECT));
-        if (temperature != null) options.setTemperature(temperature);
-        return new Prompt(List.of(new SystemMessage(instructions), new UserMessage(input)), options);
     }
 
     private JsonNode requestJson(Prompt prompt) {

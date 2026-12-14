@@ -9,6 +9,7 @@ import com.cityscape.geoszabaduloszobabackend.repository.StationRepository;
 import com.cityscape.geoszabaduloszobabackend.service.AdventureReportService;
 import com.cityscape.geoszabaduloszobabackend.service.UserService;
 import com.cityscape.geoszabaduloszobabackend.service.ModerationPromptService;
+import com.cityscape.geoszabaduloszobabackend.service.ModerationModels;
 import com.cityscape.geoszabaduloszobabackend.service.NotificationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,7 @@ class AdventureReportServiceTest {
     private final NotificationService notifications = mock(NotificationService.class);
     private final AdventureReportService service = new AdventureReportService(reports,
             mock(StationRepository.class), reasons, mock(UserService.class), adventures, model, new ObjectMapper(),
-            mock(ModerationPromptService.class), notifications);
+            mock(ModerationPromptService.class), notifications, new ModerationModels("20b", "120b", 0f));
     private final AdventureReportEntity report = new AdventureReportEntity();
     private final AdventureEntity adventure = new AdventureEntity();
 
@@ -58,6 +59,10 @@ class AdventureReportServiceTest {
         service.review(5L, 1L);
 
         assertEquals("REJECTED", adventure.getStatus());
+        var call = org.mockito.ArgumentCaptor.forClass(Prompt.class);
+        verify(model).call(call.capture());
+        assertEquals("120b", call.getValue().getOptions().getModel());
+        assertEquals(0f, call.getValue().getOptions().getTemperature().floatValue());
         assertEquals(AdventureReportEntity.Status.CONFIRMED, report.getStatus());
         assertEquals(AdventureReportEntity.Category.OTHER, report.getCategory());
         assertEquals(AdventureReportEntity.Category.SPAM, report.getConfirmedCategory());

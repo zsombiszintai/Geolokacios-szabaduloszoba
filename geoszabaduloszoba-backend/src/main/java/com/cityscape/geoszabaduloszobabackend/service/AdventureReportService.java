@@ -39,6 +39,7 @@ public class AdventureReportService {
     private final ObjectMapper objectMapper;
     private final ModerationPromptService promptService;
     private final NotificationService notificationService;
+    private final ModerationModels models;
 
     @Transactional
     public void submit(Long adventureId, Category category, String details) {
@@ -182,8 +183,8 @@ public class AdventureReportService {
                 a reason pedig szöveg. Ha a confirmed értéke false, a reason üres szöveg legyen.
                 """;
         try {
-            Prompt prompt = AiModerationService.jsonPrompt(AiModerationService.GAME_RULES + instructions,
-                    objectMapper.writeValueAsString(input), null);
+            Prompt prompt = models.review(AiModerationService.GAME_RULES + instructions,
+                    objectMapper.writeValueAsString(input));
             String reply = chatModel.call(prompt).getResult().getOutput().getContent();
             Verdict verdict = objectMapper.readValue(reply.strip()
                     .replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", ""), Verdict.class);

@@ -1,5 +1,6 @@
 cityscape:
   moderation:
+    reviewer-model: ${CITYSCAPE_MODERATION_REVIEWER_MODEL:openai/gpt-oss-120b}
     auto-activate-prompt: ${CITYSCAPE_MODERATION_AUTO_ACTIVATE_PROMPT:true}
     # 0 selects the latest activated version. -1 restores the built-in prompt.
     approved-prompt-version: ${CITYSCAPE_MODERATION_APPROVED_PROMPT_VERSION:0}
@@ -45,7 +46,7 @@ spring:
       base-url: https://api.groq.com/openai/
       chat:
         options:
-          model: openai/gpt-oss-20b
+          model: ${CITYSCAPE_MODERATION_MODEL:openai/gpt-oss-20b}
           temperature: 0.0
 
 minio:

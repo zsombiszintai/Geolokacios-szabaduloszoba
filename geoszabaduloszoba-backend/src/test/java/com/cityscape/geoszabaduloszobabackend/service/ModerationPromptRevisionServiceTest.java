@@ -326,7 +326,8 @@ class ModerationPromptRevisionServiceTest {
         when(ai.evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT)).thenReturn(accepted);
         step();
         step();
-        verify(ai).requestProposal(anyString(), contains("A leírásban szerepel egy támpont."));
+        verify(ai).requestProposal(contains("ha az elfogadást indokló információ megmarad"),
+                contains("A leírásban szerepel egy támpont."));
     }
 
     private AiModerationResponseEntity savedApproval() {

@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -81,8 +83,7 @@ class ModerationPromptRevisionServiceTest {
     void controlRegressionPreventsAutomaticActivation() {
         stubProposal();
         when(prompts.canActivateAutomatically()).thenReturn(true);
-        when(ai.evaluate(eq(AiModerationService.instructionsFor(GUIDANCE)), contains("barbakánnál")))
-                .thenReturn(rejection());
+        when(ai.evaluateControls(eq(GUIDANCE), anyList())).thenReturn(new boolean[4]);
         runProposal();
         assertEquals(Status.QUEUED, candidate.getStatus());
         runProposal();
@@ -105,6 +106,7 @@ class ModerationPromptRevisionServiceTest {
                 json.createObjectNode().putNull("station").put("field", "description").put("guidance", strict),
                 json.createObjectNode().putNull("station").put("field", "description").put("guidance", GUIDANCE));
         when(ai.evaluate(eq(AiModerationService.instructionsFor(strict)), anyString())).thenReturn(rejection());
+        when(ai.evaluateControls(eq(strict), anyList())).thenReturn(new boolean[4]);
 
         runProposal();
         assertEquals(Status.QUEUED, candidate.getStatus());
@@ -180,23 +182,23 @@ class ModerationPromptRevisionServiceTest {
     }
 
     @Test
-    void resumesAtSecondControlAfterRateLimit() {
+    void resumesAtControlBatchAfterRateLimit() {
         stubProposal();
-        for (int i = 0; i < 4; i++) step();
-        assertEquals(1, candidate.getCaseIndex());
+        for (int i = 0; i < 3; i++) step();
+        assertEquals("CONTROL", candidate.getProcessingStage().name());
         Instant now = Instant.now();
         service.recordFailure(1L, new RuntimeException("429 Please try again in 45.3s"));
         assertTrue(candidate.getNextAttemptAt().isAfter(now.plusSeconds(45)));
         assertEquals(1, candidate.getTechnicalAttempts());
         service.process(1L);
-        assertEquals(1, candidate.getCaseIndex());
+        verify(ai, never()).evaluateControls(anyString(), anyList());
         runProposal();
         assertEquals(Status.VALIDATED, candidate.getStatus());
         assertEquals(0, candidate.getTechnicalAttempts());
         assertEquals(1, candidate.getAttempts());
         verify(ai).requestProposal(anyString(), anyString());
-        verify(ai).evaluate(anyString(), contains("barbakánnál"));
-        verify(ai).evaluate(anyString(), contains("A tér szobrai"));
+        verify(ai).evaluateControls(eq(GUIDANCE), argThat(inputs -> inputs.size() == 4
+                && inputs.get(0).contains("barbakánnál") && inputs.get(1).contains("A tér szobrai")));
     }
 
     @Test
@@ -325,16 +327,76 @@ class ModerationPromptRevisionServiceTest {
         verify(ai).requestProposal(anyString(), contains("A leírásban szerepel egy támpont."));
     }
 
+    private AiModerationResponseEntity savedApproval() {
+        var saved = decisions.findById(2L).orElseThrow();
+        saved.setOverallApproved(true);
+        saved.setSolvable(true);
+        saved.setModerationTemperature(0f);
+        saved.setSolvabilityDetails("Mentett értékelés");
+        return saved;
+    }
+
+    @Test
+    void unchangedConfigurationReusesApprovalAndIncludesGuidanceOnce() {
+        stubProposal();
+        var saved = savedApproval();
+        var parent = new ModerationPromptVersionEntity();
+        parent.setId(8L);
+        parent.setGuidance("Korábbi szabály");
+        when(prompts.activeVersion()).thenReturn(Optional.of(parent));
+        saved.setPromptVersionId(8L);
+        saved.setModerationInstructions(AiModerationService.instructionsFor(parent.getGuidance()));
+        step();
+        verify(ai, never()).evaluate(anyString(), anyString());
+        verify(ai).requestProposal(anyString(), argThat(input -> input.contains("Mentett értékelés")
+                && !input.contains("activeGuidance") && input.contains("Korábbi szabály")
+                && input.indexOf("Korábbi szabály") == input.lastIndexOf("Korábbi szabály")));
+    }
+
+    @Test
+    void changedTemperatureForcesFreshCheck() {
+        stubProposal();
+        savedApproval().setModerationTemperature(0.2f);
+        step();
+        verify(ai).evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT);
+    }
+
+    @Test
+    void changedInstructionsForceFreshCheck() {
+        stubProposal();
+        savedApproval().setModerationInstructions("régi");
+        step();
+        verify(ai).evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT);
+    }
+
+    @Test
+    void controlsAreMatchedByIdAndInvalidBatchesFail() {
+        ChatModel model = mock(ChatModel.class, RETURNS_DEEP_STUBS);
+        var client = new AiModerationService(model, json, prompts);
+        var inputs = List.of("első", "második");
+        String first = "{\"id\":1,\"approved\":true}";
+        String second = "{\"id\":2,\"approved\":false}";
+        when(model.call(any(Prompt.class)).getResult().getOutput().getContent()).thenReturn(
+                "{\"results\":[" + second + "," + first + "]}",
+                "{\"results\":[" + first + "]}",
+                "{\"results\":[" + first + "," + first + "]}",
+                "{\"results\":[" + first + ",{\"id\":2,\"approved\":1}]}",
+                "{\"results\":[" + first + ",{\"id\":3,\"approved\":true}]}");
+        clearInvocations(model);
+        assertArrayEquals(new boolean[]{true, false}, client.evaluateControls(GUIDANCE, inputs));
+        verify(model).call(any(Prompt.class));
+        for (int i = 0; i < 4; i++) {
+            assertThrows(IllegalStateException.class, () -> client.evaluateControls(GUIDANCE, inputs));
+        }
+    }
+
     private void stubProposal() {
+        when(ai.evaluateControls(eq(GUIDANCE), anyList())).thenReturn(new boolean[]{true, true, false, false});
         when(ai.evaluate(AiModerationService.instructionsFor(null), ORIGINAL_INPUT)).thenReturn(approval());
         when(ai.requestProposal(anyString(), anyString())).thenReturn(json.createObjectNode()
                 .putNull("station").put("field", "description")
                 .put("guidance", GUIDANCE));
-        when(ai.evaluate(eq(AiModerationService.instructionsFor(GUIDANCE)), anyString()))
-                .thenAnswer(call -> {
-                    String input = call.getArgument(1);
-                    return input.contains("barbakánnál") || input.contains("A tér szobrai") ? approval() : rejection();
-                });
+        when(ai.evaluate(eq(AiModerationService.instructionsFor(GUIDANCE)), anyString())).thenReturn(rejection());
     }
 
     private ModerationResult approval() {

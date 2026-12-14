@@ -16,7 +16,7 @@ public interface ModerationPromptVersionRepository extends JpaRepository<Moderat
     Optional<ModerationPromptVersionEntity> findFirstByStatusAndNextAttemptAtLessThanEqualOrderByIdAsc(
             Status status, Instant now);
     boolean existsBySourceDecisionId(Long sourceDecisionId);
-    List<ModerationPromptVersionEntity> findTop5ByStatusInOrderByReviewedAtDescIdDesc(Collection<Status> statuses);
+    List<ModerationPromptVersionEntity> findTop3ByStatusInOrderByReviewedAtDescIdDesc(Collection<Status> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<ModerationPromptVersionEntity> findForUpdateById(Long id);

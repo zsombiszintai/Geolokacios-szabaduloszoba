@@ -41,6 +41,7 @@ public class AiModerationResponseEntity {
     private Instant contentUpdatedAt;
 
     private String moderationModel;
+    private Float moderationTemperature;
 
     @Column(columnDefinition = "TEXT")
     private String moderationInstructions;

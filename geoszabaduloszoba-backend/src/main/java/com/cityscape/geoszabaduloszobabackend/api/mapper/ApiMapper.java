@@ -160,7 +160,7 @@ public class ApiMapper {
     private AiModerationResponse toDto(AiModerationResponseEntity source) {
         if (source == null) return null;
         return new AiModerationResponse(source.isProfane(), source.isSolvable(), source.getProfanityDetails(),
-                source.getSolvabilityDetails(), source.isOverallApproved(), source.getReason());
+                source.isSolvable() ? null : source.getSolvabilityDetails(), source.isOverallApproved(), source.getReason());
     }
 
     public AdventureCollectionDTO toDto(ListEntity list) {

@@ -60,6 +60,7 @@ public class AdventureService{
         entity.setPromptVersionId(evaluation.promptVersionId());
         entity.setContentUpdatedAt(adventure.getContentUpdatedAt());
         entity.setModerationModel(evaluation.model());
+        entity.setModerationTemperature(evaluation.temperature());
         entity.setModerationInstructions(evaluation.instructions());
         entity.setModerationInput(evaluation.input());
 

@@ -15,8 +15,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.http.HttpStatus;
@@ -184,8 +182,8 @@ public class AdventureReportService {
                 a reason pedig szöveg. Ha a confirmed értéke false, a reason üres szöveg legyen.
                 """;
         try {
-            Prompt prompt = new Prompt(List.of(new SystemMessage(instructions),
-                    new UserMessage(objectMapper.writeValueAsString(input))));
+            Prompt prompt = AiModerationService.jsonPrompt(AiModerationService.GAME_RULES + instructions,
+                    objectMapper.writeValueAsString(input), null);
             String reply = chatModel.call(prompt).getResult().getOutput().getContent();
             Verdict verdict = objectMapper.readValue(reply.strip()
                     .replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", ""), Verdict.class);

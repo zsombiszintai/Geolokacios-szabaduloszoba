@@ -265,6 +265,9 @@ class ModerationPromptRevisionServiceTest {
         client.evaluate("evaluate", ORIGINAL_INPUT);
         var calls = org.mockito.ArgumentCaptor.forClass(Prompt.class);
         verify(model, times(2)).call(calls.capture());
+        for (Prompt call : calls.getAllValues()) {
+            assertEquals("json_object", json.valueToTree(call.getOptions()).path("response_format").path("type").asText());
+        }
         assertEquals(0.5f, calls.getAllValues().get(0).getOptions().getTemperature().floatValue());
         var evaluation = calls.getAllValues().get(1).getOptions();
         assertTrue(evaluation == null || evaluation.getTemperature() == null);
@@ -275,12 +278,14 @@ class ModerationPromptRevisionServiceTest {
         stubProposal();
         var accepted = approval();
         accepted.setSolvabilityDetails("A helyszín azonosítható.");
+        accepted.setReason(" A helyszín azonosítható. ");
         when(ai.evaluate(AiModerationService.instructionsFor(GUIDANCE), ORIGINAL_INPUT)).thenReturn(accepted);
         runProposal();
         step();
         verify(ai).requestProposal(anyString(), argThat(input -> input.contains(GUIDANCE)
                 && input.contains("elutasítást (SPAM)") && input.contains("érdemben eltérő")
-                && input.contains("A helyszín azonosítható.")));
+                && input.contains("A helyszín azonosítható.")
+                && input.indexOf("A helyszín azonosítható.") == input.lastIndexOf("A helyszín azonosítható.")));
     }
 
     @Test

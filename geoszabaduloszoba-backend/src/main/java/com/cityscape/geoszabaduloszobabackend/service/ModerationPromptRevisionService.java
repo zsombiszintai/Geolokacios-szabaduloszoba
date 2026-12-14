@@ -142,9 +142,11 @@ public class ModerationPromptRevisionService {
     }
 
     private String assessment(ModerationResult result) {
-        return "overallApproved=%s, isSolvable=%s, isProfane=%s. %s %s".formatted(
-                result.isOverallApproved(), result.isSolvable(), result.isProfane(),
-                Objects.toString(result.getSolvabilityDetails(), ""), Objects.toString(result.getReason(), "")).strip();
+        String details = Objects.toString(result.getSolvabilityDetails(), "").strip();
+        String reason = Objects.toString(result.getReason(), "").strip();
+        String explanation = details.isEmpty() || details.equals(reason) ? reason : details + " " + reason;
+        return "overallApproved=%s, isSolvable=%s, isProfane=%s. %s".formatted(
+                result.isOverallApproved(), result.isSolvable(), result.isProfane(), explanation).strip();
     }
 
     private String candidateInstructions(ModerationPromptVersionEntity candidate) {

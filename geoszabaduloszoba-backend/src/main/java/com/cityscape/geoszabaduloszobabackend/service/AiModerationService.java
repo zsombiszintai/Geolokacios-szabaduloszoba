@@ -126,11 +126,14 @@ public class AiModerationService {
                 Kizárólag egy JSON objektumot adj vissza a következő hat mezővel:
                 isProfane és isSolvable: logikai értékek a fenti vizsgálat szerint.
                 profanityDetails: sértő kifejezés, egyébként null.
-                solvabilityDetails: rövid, konkrét tartalmi indoklás elfogadáskor is.
+                solvabilityDetails: rövid, konkrét indoklás teljes magyar mondatban, elfogadáskor is.
                 Nevezd meg, mely információ alapján teljesül vagy sérül a döntő feltétel.
+                Az állomást magyarul jelöld (például „a második állomás”), a tippeket „segítségeknek” nevezd.
                 overallApproved: pontosan akkor igaz, ha isProfane hamis és isSolvable igaz.
                 reason: elutasításkor 1-2 magyar mondat a készítőnek a hibáról és a javításról,
                 elfogadáskor üres szöveg.
+                Válaszadás előtt külön ellenőrizd a solvabilityDetails és a reason nyelvét.
+                Ha bármelyikben angol magyarázat szerepel, fordítsd magyarra. A JSON kulcsait hagyd változatlanul.
                 """.formatted(criteria);
     }
 

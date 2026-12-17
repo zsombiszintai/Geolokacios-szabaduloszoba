@@ -1,6 +1,7 @@
 <script lang="ts">
  import { SearchOutline, ArrowLeftOutline, PlusOutline } from 'flowbite-svelte-icons';
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
+	import { createAdventureSearch } from '../../adventureSearch.svelte';
 	import { auth } from '$lib/auth.svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -8,23 +9,39 @@
 	let title = $state("");
 	let description = $state("");
 	let searchQuery = $state("");
-	let searchResults = $state<any[]>([]);
+	const search = createAdventureSearch(() => searchQuery);
 	let selectedAdventures = $state<any[]>([]);
 	let errorMessage = $state("");
-	let isSearching = $state(false);
 	let loading = $state(true);
 	let saving = $state(false);
 
-	const listId = page.params.id;
+	const listId = $derived(page.params.id);
+	const hasToken = $derived(Boolean(auth.token));
 
-	async function loadListDetails() {
-		if (!auth.token) return;
+	$effect(() => {
+		const id = listId;
+		title = '';
+		description = '';
+		errorMessage = '';
+		selectedAdventures = [];
+		searchQuery = '';
+		saving = false;
+		loading = true;
+		if (!id || !hasToken) return;
 
+		const controller = new AbortController();
+		// A token frissítése ne írja felül a szerkesztett adatokat.
+		untrack(() => loadListDetails(id, controller.signal));
+		return () => controller.abort();
+	});
+
+	async function loadListDetails(id: string, signal: AbortSignal) {
 		try {
-
-			const res = await fetch(`https://api.zsomborszintai.com/lists/${listId}`, {
+			const res = await fetch(`https://api.zsomborszintai.com/lists/${id}`, {
+				signal,
 				headers: { 'Authorization': `Bearer ${auth.token}` }
 			});
+			if (signal.aborted) return;
 
 			if (!res.ok) {
 				goto('/adventures');
@@ -32,48 +49,29 @@
 			}
 
 			const listData = await res.json();
+			if (signal.aborted) return;
 			title = listData.title;
 			description = listData.description;
 
 			if (listData.adventureIds && listData.adventureIds.length > 0) {
 				for (const advId of listData.adventureIds) {
 					const advRes = await fetch(`https://api.zsomborszintai.com/api/adventures/${advId}?lat=0&lon=0`, {
+						signal,
 						headers: { 'Authorization': `Bearer ${auth.token}` }
 					});
 					if (!advRes.ok) throw new Error("A lista egyik kalandja nem tölthető be.");
 					const advJson = await advRes.json();
+					if (signal.aborted) return;
 					selectedAdventures = [...selectedAdventures, advJson];
 				}
 			}
 
 		} catch (err) {
+			if (signal.aborted) return;
 			console.error("Hiba a lista betöltésekor:", err);
 			goto('/adventures');
 		} finally {
-			loading = false;
-		}
-	}
-
-	onMount(loadListDetails);
-
-	async function performSearch() {
-		if (searchQuery.length < 2) {
-			searchResults = [];
-			return;
-		}
-		isSearching = true;
-		try {
-			const res = await fetch(
-				`https://api.zsomborszintai.com/search?q=${searchQuery}&type=adventure&lat=0&lon=0`,
-				{ headers: { 'Authorization': `Bearer ${auth.token}` } }
-			);
-			if (res.ok) {
-				searchResults = await res.json();
-			}
-		} catch (err) {
-			console.error("Keresési hiba:", err);
-		} finally {
-			isSearching = false;
+			if (!signal.aborted) loading = false;
 		}
 	}
 
@@ -82,7 +80,6 @@
 			selectedAdventures = [...selectedAdventures, adv];
 		}
 		searchQuery = "";
-		searchResults = [];
 	}
 
 	function removeAdventure(id: number) {
@@ -134,15 +131,6 @@
 			saving = false;
 		}
 	}
-
-	$effect(() => {
-		if (searchQuery.length >= 2) {
-			const timer = setTimeout(performSearch, 300);
-			return () => clearTimeout(timer);
-		} else {
-			searchResults = [];
-		}
-	});
 </script>
 
 <section class="flex flex-col p-6 pt-6 pb-28 min-h-screen bg-[#F5F2EA]">
@@ -199,12 +187,12 @@
 					bind:value={searchQuery}
 				/>
 
-				{#if searchResults.length > 0 || isSearching}
+				{#if search.results.length > 0 || search.searching}
 					<ul class="absolute z-[100] w-full bg-white shadow-2xl rounded-2xl mt-2 overflow-hidden border-2 border-[#2F5D50]/10">
-						{#if isSearching}
+						{#if search.searching}
 							<li class="p-4 text-center italic text-sm text-[#2F5D50]/50">Keresés...</li>
 						{:else}
-							{#each searchResults as res}
+							{#each search.results as res}
 								<li>
 									<button
 										type="button"

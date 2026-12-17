@@ -1,5 +1,6 @@
 import keycloak from '../config/keycloak.config';
 
+let token = $state<string>();
 let authenticated = $state(false);
 let loading = $state(true);
 let error = $state<string | null>(null);
@@ -11,8 +12,7 @@ async function init(requireLogin = true) {
 			checkLoginIframe: false,
 			adapter: 'default',
 			redirectUri: window.location.origin + window.location.pathname
-		});
-
+		}, (value) => { token = value; });
 	} catch (e) {
 		error = e instanceof Error ? e.message : 'Authentication failed';
 	} finally {
@@ -28,7 +28,7 @@ export const auth = {
     get authenticated() { return authenticated; },
     get loading() { return loading; },
     get error() { return error; },
-		get token(): string | undefined { return keycloak.token; },
+		get token(): string | undefined { return token; },
 		get subject(): string | undefined { return keycloak.tokenParsed?.sub; },
 		get username() { return keycloak.tokenParsed?.preferred_username as string | undefined; },
     get fullName() { return keycloak.tokenParsed?.name as string | undefined; },

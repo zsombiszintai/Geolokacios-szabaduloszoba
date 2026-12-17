@@ -155,7 +155,7 @@
 									<ChevronLeftOutline/>
 								</button>
 
-								<span class="text-xs font-bold">{currentHintViewIndex + 1} / {totalHintTabs()}</span>
+								<span class="text-xs font-bold">{currentHintViewIndex + 1} / {totalHintTabs}</span>
 
 								<button
 									disabled={currentHintViewIndex >= activeHintsCount - 1 + Number(compassUsedAtCurrentStation)}
@@ -192,7 +192,7 @@
 						<p class="mt-2 font-bold text-[#2F5D50]">Sikeresen teljesítetted a kalandot!</p>
 					{/if}
 					{#if finished || hasNextStation}
-					<p class="bg-green-100 text-green-700 py-1 px-3 rounded-full text-xs font-bold inline-block my-2">{finished ? accumulatedPoints : '+' + currentStationPoints()} PONT</p>
+					<p class="bg-green-100 text-green-700 py-1 px-3 rounded-full text-xs font-bold inline-block my-2">{finished ? accumulatedPoints : '+' + currentStationPoints} PONT</p>
 					{/if}
 					{#if clue?.explanation}
 

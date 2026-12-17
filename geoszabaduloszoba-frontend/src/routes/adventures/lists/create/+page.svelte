@@ -2,43 +2,20 @@
  import { SearchOutline, ArrowLeftOutline, PlusOutline } from 'flowbite-svelte-icons';
 	import { auth } from '$lib/auth.svelte.js';
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { createAdventureSearch } from '../adventureSearch.svelte';
 
 	let title = $state("");
 	let description = $state("");
 	let searchQuery = $state("");
-	let searchResults = $state<any[]>([]);
+	const search = createAdventureSearch(() => searchQuery);
 	let selectedAdventures = $state<any[]>([]);
 	let errorMessage = $state("");
-	let isSearching = $state(false);
-
-	async function performSearch() {
-		if (searchQuery.length < 2) {
-			searchResults = [];
-			return;
-		}
-		isSearching = true;
-		try {
-			const res = await fetch(
-				`https://api.zsomborszintai.com/search?q=${searchQuery}&type=adventure&lat=0&lon=0`,
-				{ headers: { 'Authorization': `Bearer ${auth.token}` } }
-			);
-			if (res.ok) {
-				searchResults = await res.json();
-			}
-		} catch (err) {
-			console.error("Keresési hiba:", err);
-		} finally {
-			isSearching = false;
-		}
-	}
 
 	function addAdventure(adv: any) {
 		if (!selectedAdventures.find(a => a.id === adv.id)) {
 			selectedAdventures = [...selectedAdventures, adv];
 		}
 		searchQuery = "";
-		searchResults = [];
 	}
 
 	function removeAdventure(id: number) {
@@ -92,15 +69,6 @@
 			saving = false;
 		}
 	}
-
-	$effect(() => {
-		if (searchQuery.length >= 2) {
-			const timer = setTimeout(performSearch, 300);
-			return () => clearTimeout(timer);
-		} else {
-			searchResults = [];
-		}
-	});
 </script>
 
 <section class="flex flex-col p-6 pt-6 min-h-screen bg-[#F5F2EA]">
@@ -155,12 +123,12 @@
 				bind:value={searchQuery}
 			/>
 
-			{#if searchResults.length > 0 || isSearching}
+			{#if search.results.length > 0 || search.searching}
 				<ul class="absolute z-[100] w-full bg-white shadow-2xl rounded-2xl mt-2 overflow-hidden border-2 border-[#2F5D50]/10">
-					{#if isSearching}
+					{#if search.searching}
 						<li class="p-4 text-center italic text-sm text-[#2F5D50]/50">Keresés...</li>
 					{:else}
-						{#each searchResults as res}
+						{#each search.results as res}
 							<li>
 								<button
 									type="button"

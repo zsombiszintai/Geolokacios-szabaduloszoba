@@ -4,7 +4,7 @@ import type { KeycloakInitOptions } from 'keycloak-js';
 let realKeycloak: Keycloak | null = null;
 
 const keycloak = {
-	async init(options: KeycloakInitOptions) {
+	async init(options: KeycloakInitOptions, onTokenChange: (token?: string) => void) {
 		if (typeof window !== 'undefined') {
 			if (!realKeycloak) {
 				const KeycloakModule = await import('keycloak-js');
@@ -18,7 +18,11 @@ const keycloak = {
 					clientId: 'cityscape-frontend'
 				});
 			}
-			return await realKeycloak.init(options);
+			realKeycloak.onAuthRefreshSuccess = () => onTokenChange(realKeycloak?.token);
+			realKeycloak.onAuthLogout = () => onTokenChange(undefined);
+			const authenticated = await realKeycloak.init(options);
+			onTokenChange(realKeycloak.token);
+			return authenticated;
 		}
 		return false;
 	},
@@ -36,9 +40,6 @@ const keycloak = {
 	},
 	register() {
 		return realKeycloak?.register({ redirectUri: window.location.origin + '/dashboard' });
-	},
-	get token() {
-		return realKeycloak?.token;
 	},
 	get tokenParsed() {
 		return realKeycloak?.tokenParsed;

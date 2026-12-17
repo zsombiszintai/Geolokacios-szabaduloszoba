@@ -1,12 +1,13 @@
 <script lang="ts">
 	import LoadingState from '$lib/components/LoadingState.svelte';
  import { ArrowLeftOutline, CloseOutline } from 'flowbite-svelte-icons';
-	import { onMount, tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { auth } from '$lib/auth.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
-	const adventureId = page.params.id;
+	const adventureId = $derived(page.params.id);
+	const hasToken = $derived(Boolean(auth.token));
 
 	let title = $state("");
 	let description = $state("");
@@ -38,20 +39,41 @@
 
 	let stations = $state<Station[]>([]);
 
-	onMount(async () => {
-		if (!auth.token) {
-			errorMessage = "Bejelentkezés szükséges!";
-			loading = false;
-			return;
-		}
+	$effect(() => {
+		const id = adventureId;
+		title = '';
+		description = '';
+		errorMessage = '';
+		stations = [];
+		difficulty = 1;
+		showMapModal = false;
+		showLeaveModal = false;
+		activeStationIndex = null;
+		loading = true;
+		if (!id || !hasToken) return;
 
+		const controller = new AbortController();
+		// A token frissítése ne írja felül a szerkesztett adatokat.
+		untrack(() => loadAdventure(id, controller.signal));
+		return () => {
+			controller.abort();
+			map?.remove();
+			map = null;
+			tempMarker = null;
+		};
+	});
+
+	async function loadAdventure(id: string, signal: AbortSignal) {
 		try {
-			const res = await fetch(`https://api.zsomborszintai.com/api/create-adventure/${adventureId}`, {
+			const res = await fetch(`https://api.zsomborszintai.com/api/create-adventure/${id}`, {
+				signal,
 				headers: { 'Authorization': `Bearer ${auth.token}` }
 			});
+			if (signal.aborted) return;
 
 			if (res.ok) {
 				const data = await res.json();
+				if (signal.aborted) return;
 				title = data.title || "";
 				description = data.description || "";
 
@@ -78,12 +100,13 @@
 				errorMessage = "Nem sikerült betölteni a kaland adatait.";
 			}
 		} catch (err) {
+			if (signal.aborted) return;
 			console.error(err);
 			errorMessage = "Hálózati hiba a betöltéskor!";
 		} finally {
-			loading = false;
+			if (!signal.aborted) loading = false;
 		}
-	});
+	}
 
 	function handleExit() {
 		showLeaveModal = true;
@@ -142,6 +165,7 @@
 			import('leaflet/dist/leaflet.css');
 		}
 
+		if (!showMapModal || activeStationIndex === null) return;
 		if (map) map.remove();
 
 		const currentStation = stations[activeStationIndex!];

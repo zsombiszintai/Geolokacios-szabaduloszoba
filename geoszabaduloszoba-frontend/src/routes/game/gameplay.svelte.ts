@@ -133,12 +133,12 @@ export function createGameplay() {
 	const hasNextStation = $derived(stationIndex >= 0 && stationIndex + 1 < allStations.length);
 	const clue = $derived(allStations[hasNextStation ? stationIndex : stationIndex - 1]?.content);
 
-	const currentStationPoints = $derived(() => {
+	const currentStationPoints = $derived.by(() => {
 		if (compassUsedAtCurrentStation) return 0;
 		return Math.max(1, 4 - activeHintsCount);
 	});
 
-	const totalHintTabs = $derived(() => {
+	const totalHintTabs = $derived.by(() => {
 		const hintsLength = clue?.hints?.length || 0;
 		return compassUsedAtCurrentStation ? hintsLength + 1 : hintsLength;
 	});
@@ -191,7 +191,7 @@ export function createGameplay() {
 			hintsUsed: activeHintsCount,
 			compassUsed: compassUsedAtCurrentStation
 		});
-		accumulatedPoints += currentStationPoints();
+		accumulatedPoints += currentStationPoints;
 		isExplanationOpen = false;
 		lastStationId = currentTarget.id;
 		activeHintsCount = 0;
@@ -238,7 +238,7 @@ export function createGameplay() {
 				throw new Error(`A befejezés mentése sikertelen (HTTP ${res.status}).`);
 			}
 
-			if (hasNextStation) accumulatedPoints += currentStationPoints();
+			if (hasNextStation) accumulatedPoints += currentStationPoints;
 			finished = true;
 			clearLocalSave();
 		} catch (error) {

@@ -136,7 +136,7 @@
 		}
 	}
 
-	async function fetchAdventureDetails() {
+	async function fetchAdventureDetails(signal: AbortSignal) {
 		if (!auth.token) return;
 
 		try {
@@ -146,20 +146,23 @@
 			const url = `https://api.zsomborszintai.com/api/adventures/${encodeURIComponent(id)}?includeStations=false`;
 
 			const res = await fetch(url, {
+				signal,
 				headers: { 'Authorization': `Bearer ${auth.token}` }
 			});
 
-			if (page.url.pathname !== pathname) return;
+			if (signal.aborted || page.url.pathname !== pathname) return;
 			if (res.status === 400 || res.status === 404) {
 				reportMissing('kaland');
 				return;
 			}
 			if (res.ok) {
-				adventure = await res.json();
+				const data = await res.json();
+				if (!signal.aborted) adventure = data;
 			} else {
 				errorMessage = "Nem sikerült betölteni a kaland részleteit.";
 			}
 		} catch (e) {
+			if (signal.aborted) return;
 			console.error(e);
 			errorMessage = "Hálózati hiba a kaland részleteinek lekérésekor.";
 		}
@@ -248,7 +251,11 @@
 
 	$effect(() => {
 		if (auth.token) {
-			fetchAdventureDetails();
+			const controller = new AbortController();
+			adventure = null;
+			errorMessage = '';
+			void fetchAdventureDetails(controller.signal);
+			return () => controller.abort();
 		}
 	});
 </script>

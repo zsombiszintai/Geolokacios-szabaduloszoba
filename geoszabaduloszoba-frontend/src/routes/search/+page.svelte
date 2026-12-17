@@ -38,7 +38,7 @@
 	const hasAdvancedFilters = $derived(advancedValues.some((value) => value !== ''));
 	const pageParam = $derived(Number(page.url.searchParams.get('page') ?? 0));
 	const pageIndex = $derived(Number.isSafeInteger(pageParam) && pageParam >= 0 ? pageParam : 0);
-	let draftType = $state<SearchType>('adventure');
+	let draftType = $derived<SearchType>(type);
 	let results = $state<ResultPage | null>(null);
 	let loading = $state(false);
 	let error = $state('');
@@ -47,10 +47,6 @@
 	function parseType(value: string | null): SearchType {
 		return value === 'user' || value === 'list' ? value : 'adventure';
 	}
-
-	$effect(() => {
-		draftType = type;
-	});
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();

@@ -28,15 +28,22 @@
 		usernameParam === 'me' ||
 		(stats && auth.username && stats.username === auth.username)
 	);
-	async function checkFollowStatus() {
-		if (isOwnProfile || !stats?.id) return;
+	async function checkFollowStatus(signal: AbortSignal) {
+		followLoading = true;
 		try {
 			const res = await fetch(`https://api.zsomborszintai.com/follows/is-following/${stats.id}`, {
+				signal,
 				headers: { 'Authorization': `Bearer ${auth.token}` }
 			});
-			if (res.ok) isFollowing = await res.json();
+			if (res.ok) {
+				const following = await res.json();
+				if (!signal.aborted) isFollowing = following;
+			}
 		} catch (err) {
+			if (signal.aborted) return;
 			console.error("Hiba a követési állapot lekérdezésekor:", err);
+		} finally {
+			if (!signal.aborted) followLoading = false;
 		}
 	}
 
@@ -46,6 +53,7 @@
 		const username = usernameParam;
 
 		stats = null;
+		followLoading = false;
 		profileError = '';
 		isFollowing = false;
 
@@ -110,7 +118,9 @@
 
 	$effect(() => {
 		if (stats?.id && !isOwnProfile) {
-			untrack(() => checkFollowStatus());
+			const controller = new AbortController();
+			void checkFollowStatus(controller.signal);
+			return () => controller.abort();
 		}
 	});
 
@@ -118,6 +128,7 @@
 		if (!stats?.id || followLoading) return;
 		followLoading = true;
 
+		const requestId = profileRequestId;
 		const method = isFollowing ? 'DELETE' : 'POST';
 		try {
 			const res = await fetch(`https://api.zsomborszintai.com/follows/${stats.id}`, {
@@ -125,11 +136,11 @@
 				headers: { 'Authorization': `Bearer ${auth.token}` }
 			});
 
-			if (res.ok) {
+			if (requestId === profileRequestId && res.ok) {
 				isFollowing = !isFollowing;
 			}
 		} finally {
-			followLoading = false;
+			if (requestId === profileRequestId) followLoading = false;
 		}
 	}
 </script>
